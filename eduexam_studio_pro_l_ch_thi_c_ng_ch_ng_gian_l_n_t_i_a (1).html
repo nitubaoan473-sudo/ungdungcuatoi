@@ -1,0 +1,1513 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EduExam Studio Pro — Hệ thống Ôn Tập & Thi Trực Tuyến Chống Gian Lận</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Quicksand:wght@600;700&display=swap" rel="stylesheet" />
+  <style>
+    body { font-family: 'Be Vietnam Pro', sans-serif; }
+    .font-display { font-family: 'Quicksand', sans-serif; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen">
+  <div id="app"></div>
+  <div id="toast-root" class="fixed bottom-4 right-4 z-50 space-y-2 max-w-md"></div>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = 'eduexam_pro_lockdown_v2';
+      const CHANNEL_NAME = 'eduexam_pro_lockdown_channel_v2';
+
+      const SUBJECTS = [
+        { id: 'van6', name: 'Ngữ văn 6', shortName: 'Ngữ văn', icon: '📚', defaultDuration: 30, questionCount: 15 },
+        { id: 'toan6', name: 'Toán 6', shortName: 'Toán học', icon: '📐', defaultDuration: 30, questionCount: 15 },
+        { id: 'khtn6', name: 'Khoa học tự nhiên 6', shortName: 'KHTN', icon: '🔬', defaultDuration: 20, questionCount: 15 },
+        { id: 'lsdl6', name: 'Lịch sử & Địa lí 6', shortName: 'Sử - Địa', icon: '🌍', defaultDuration: 20, questionCount: 15 },
+        { id: 'gdcd6', name: 'Giáo dục công dân 6', shortName: 'GDCD', icon: '🤝', defaultDuration: 15, questionCount: 15 },
+        { id: 'congnghe6', name: 'Công nghệ 6', shortName: 'Công nghệ', icon: '🏠', defaultDuration: 15, questionCount: 15 },
+        { id: 'anh6', name: 'Tiếng Anh 6', shortName: 'Tiếng Anh', icon: '🔤', defaultDuration: 20, questionCount: 15 },
+        { id: 'mythuat6', name: 'Mỹ thuật 6', shortName: 'Mỹ thuật', icon: '🎨', defaultDuration: 15, questionCount: 15 },
+        { id: 'amnhac6', name: 'Âm nhạc 6', shortName: 'Âm nhạc', icon: '🎵', defaultDuration: 15, questionCount: 15 },
+        { id: 'tinhoc6', name: 'Tin học 6', shortName: 'Tin học', icon: '💻', defaultDuration: 20, questionCount: 15 },
+        { id: 'hdtn6', name: 'Hoạt động trải nghiệm 6', shortName: 'HĐTN', icon: '🌱', defaultDuration: 15, questionCount: 15 },
+        { id: 'gdqp_tc6', name: 'Giáo dục thể chất 6', shortName: 'GDTC', icon: '⚽', defaultDuration: 15, questionCount: 15 },
+      ];
+
+      function getSubjectMeta(id) {
+        return SUBJECTS.find((s) => s.id === id) || SUBJECTS[0];
+      }
+
+      function escapeHtml(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function createBaseQuestionBank() {
+        return {
+          van6: [
+            { question: 'Đặc điểm nào giúp phân biệt Truyện Truyền thuyết với Truyện Cổ tích?', options: ['Có yếu tố hoang đường, kỳ ảo', 'Kể về nhân vật, sự kiện liên quan đến lịch sử quá khứ', 'Thể hiện ước mơ công bằng', 'Nhân vật chính là người mồ côi'], correctIndex: 1, explanation: 'Truyền thuyết gắn với nhân vật và sự kiện lịch sử quá khứ.' },
+            { question: 'Trong thơ Lục bát, tiếng thứ 6 của dòng lục vần với tiếng nào của dòng bát?', options: ['Tiếng thứ 4', 'Tiếng thứ 6', 'Tiếng thứ 8', 'Tiếng thứ 2'], correctIndex: 1, explanation: 'Tiếng thứ 6 dòng lục vần với tiếng thứ 6 dòng bát.' },
+            { question: 'Dòng nào chỉ gồm các từ láy?', options: ['quần áo, bàn ghế', 'lung linh, xào xạc, đo đỏ', 'nhà cửa, lung linh', 'mặt trời, hoa hồng'], correctIndex: 1, explanation: 'Các từ có quan hệ láy âm.' },
+            { question: 'Câu thơ "Người Cha mái tóc bạc / Đốt lửa cho anh nằm" sử dụng biện pháp tu từ nào?', options: ['So sánh', 'Nhân hóa', 'Ẩn dụ', 'Điệp ngữ'], correctIndex: 2, explanation: 'Ẩn dụ phẩm chất chỉ Bác Hồ.' },
+            { question: 'Từ "chân" trong "chân người – chân bàn – chân núi" thuộc hiện tượng gì?', options: ['Từ đồng âm', 'Từ đa nghĩa', 'Từ trái nghĩa', 'Từ mượn'], correctIndex: 1, explanation: 'Các nghĩa có mối liên hệ chuyển nghĩa.' },
+          ],
+          toan6: [
+            { question: 'Kết quả của phép tính 3⁵ · 3² : 3⁴ viết dưới dạng lũy thừa là:', options: ['3³', '3¹¹', '3⁶', '1³'], correctIndex: 0, explanation: '3^(5 + 2 - 4) = 3³.' },
+            { question: 'Số nào chia hết cho cả 2, 3, 5 và 9?', options: ['1230', '2340', '1355', '4510'], correctIndex: 1, explanation: 'Tận cùng là 0 và tổng các chữ số bằng 9.' },
+            { question: 'Khẳng định nào đúng về số nguyên tố?', options: ['Số 1 là số nguyên tố', 'Mọi số nguyên tố đều lẻ', 'Số 2 là số nguyên tố chẵn duy nhất', 'Số 0 là hợp số'], correctIndex: 2, explanation: '2 chỉ có hai ước là 1 và 2.' },
+            { question: 'Bỏ dấu ngoặc biểu thức 15 - (25 - 10 + 7) ta được:', options: ['15 - 25 - 10 + 7', '15 - 25 + 10 - 7', '15 + 25 - 10 + 7', '15 - 25 + 10 + 7'], correctIndex: 1, explanation: 'Trước ngoặc dấu trừ phải đổi dấu toàn bộ số hạng bên trong.' },
+            { question: 'Hình thoi có hai đường chéo 8 cm và 6 cm thì diện tích bằng:', options: ['48 cm²', '24 cm²', '14 cm²', '28 cm²'], correctIndex: 1, explanation: 'S = (8 · 6) / 2 = 24 cm².' },
+          ],
+          khtn6: [
+            { question: 'Đơn vị đo chuẩn hệ SI của chiều dài, khối lượng và thời gian là:', options: ['cm, g, min', 'm, kg, s', 'km, tấn, h', 'm, g, s'], correctIndex: 1, explanation: 'Đơn vị SI: mét (m), kilôgam (kg), giây (s).' },
+            { question: 'Hơi nước gặp lạnh tạo giọt sương trên lá cây thuộc quá trình nào?', options: ['Nóng chảy', 'Bay hơi', 'Đông đặc', 'Ngưng tụ'], correctIndex: 3, explanation: 'Chuyển từ thể khí sang thể lỏng gọi là ngưng tụ.' },
+            { question: 'Thành phần không khí sạch gồm khoảng:', options: ['78% Oxygen, 21% Nitrogen', '21% Oxygen, 78% Nitrogen', '50% Oxygen, 49% Nitrogen', '21% Oxygen, 9% CO2'], correctIndex: 1, explanation: '78% Nitrogen, 21% Oxygen, 1% khí khác.' },
+            { question: 'Tách dầu ăn khỏi nước bằng phương pháp nào?', options: ['Lọc', 'Cô cạn', 'Chiết', 'Dùng nam châm'], correctIndex: 2, explanation: 'Hai chất lỏng không tan phân lớp dùng phương pháp chiết.' },
+            { question: 'Bào quan chỉ có ở tế bào thực vật giúp cây quang hợp là:', options: ['Màng tế bào', 'Chất tế bào', 'Nhân tế bào', 'Lục lạp'], correctIndex: 3, explanation: 'Lục lạp chứa chất diệp lục giúp thực vật quang hợp.' },
+          ],
+          lsdl6: [
+            { question: 'Từ năm 179 TCN đến năm 2026 CN cách nhau bao nhiêu năm?', options: ['1847 năm', '2205 năm', '2026 năm', '2105 năm'], correctIndex: 1, explanation: '179 + 2026 = 2205 năm.' },
+            { question: 'Quốc gia cổ đại phát minh chữ hình nêm và bộ luật Ha-mu-ra-bi là:', options: ['Ai Cập', 'Lưỡng Hà', 'Ấn Độ', 'Hy Lạp'], correctIndex: 1, explanation: 'Cư dân Lưỡng Hà.' },
+            { question: 'Trên bản đồ tỉ lệ 1 : 100.000, khoảng cách 4 cm ứng với thực tế là:', options: ['400 m', '4 km', '40 km', '40.000 km'], correctIndex: 1, explanation: '4 × 100.000 cm = 400.000 cm = 4 km.' },
+            { question: 'Thứ tự cấu tạo bên trong Trái Đất từ ngoài vào trong là:', options: ['Nhân -> Man-ti -> Vỏ', 'Vỏ -> Man-ti -> Nhân', 'Man-ti -> Vỏ -> Nhân', 'Vỏ -> Nhân -> Man-ti'], correctIndex: 1, explanation: 'Vỏ Trái Đất -> Lớp Man-ti -> Nhân Trái Đất.' },
+            { question: 'Dạng địa hình cao trên 500 m, bề mặt tương đối bằng phẳng, sườn dốc dựng đứng là:', options: ['Đồng bằng', 'Đồi', 'Cao nguyên', 'Núi trẻ'], correctIndex: 2, explanation: 'Đặc trưng của Cao nguyên.' },
+          ],
+          gdcd6: [
+            { question: 'Hành vi nào giữ gìn truyền thống tốt đẹp của gia đình?', options: ['Chê bai nghề truyền thống', 'Khoe khoang gia thế', 'Chăm ngoan, hiếu thảo, nỗ lực học tập', 'Ỷ lại vào bố mẹ'], correctIndex: 2, explanation: 'Nỗ lực học tập và sống hiếu thảo.' },
+            { question: 'Đức tính Kiên trì được hiểu là:', options: ['Làm việc đều đặn khi thuận lợi', 'Quyết tâm làm đến cùng dù gặp khó khăn', 'Chỉ làm việc dễ', 'Nhờ người khác làm hộ'], correctIndex: 1, explanation: 'Kiên trì là quyết tâm vượt khó đến cùng.' },
+            { question: 'Biểu hiện nào KHÔNG phải là tính tự lập?', options: ['Tự đặt báo thức dậy đi học', 'Tự sắp xếp góc học tập', 'Nhờ mẹ làm hộ bài tập về nhà', 'Tự gấp quần áo'], correctIndex: 2, explanation: 'Nhờ làm hộ bài tập là ỷ lại.' },
+            { question: 'Trái ngược với Yêu thương con người là:', options: ['Cảm thông sẻ chia', 'Thờ ơ, vô cảm, ích kỷ', 'Quyên góp ủng hộ', 'Lắng nghe an ủi'], correctIndex: 1, explanation: 'Thờ ơ, vô cảm, ích kỷ.' },
+            { question: 'Tự nhận thức bản thân giúp em điều gì?', options: ['Biết điểm mạnh để phát huy và điểm yếu để khắc phục', 'Cho rằng mình giỏi hơn tất cả', 'Che giấu khuyết điểm', 'Ngại giao tiếp'], correctIndex: 0, explanation: 'Giúp hoàn thiện bản thân.' },
+          ],
+          congnghe6: [
+            { question: 'Phần nào của ngôi nhà nằm sâu dưới mặt đất đỡ toàn bộ công trình?', options: ['Mái nhà', 'Thân nhà', 'Móng nhà', 'Cột nhà'], correctIndex: 2, explanation: 'Móng nhà nằm sâu dưới đất chịu lực cho toàn bộ nhà.' },
+            { question: 'Vật liệu nhân tạo dùng trong xây dựng là:', options: ['Cát, đá, sỏi', 'Gạch, ngói, xi măng, thép', 'Gỗ, tre, nứa', 'Đất sét, sỏi'], correctIndex: 1, explanation: 'Gạch, ngói, xi măng, thép do con người chế tạo.' },
+            { question: 'Nhóm chất dinh dưỡng xây dựng và tái tạo tế bào cơ thể là:', options: ['Chất đường bột', 'Chất béo', 'Chất đạm (Protein)', 'Vitamin'], correctIndex: 2, explanation: 'Chất đạm (Protein).' },
+            { question: 'Phương pháp chế biến thực phẩm KHÔNG sử dụng nhiệt là:', options: ['Hấp bánh bao', 'Trộn dầu giấm, làm nộm', 'Rang lạc', 'Kho cá'], correctIndex: 1, explanation: 'Trộn dầu giấm và trộn hỗn hợp (nộm/gỏi).' },
+            { question: 'Tính tiết kiệm năng lượng của ngôi nhà thông minh thể hiện ở:', options: ['Báo trộm qua điện thoại', 'Tự động tắt đèn khi không có người', 'Mở cửa tự động', 'Phát nhạc chào đón'], correctIndex: 1, explanation: 'Tự động tắt thiết bị khi không có người dùng.' },
+          ],
+          anh6: [
+            { question: 'Look! The students _______ football in the school yard right now.', options: ['play', 'plays', 'are playing', 'is playing'], correctIndex: 2, explanation: 'Hiện tại tiếp diễn với chủ ngữ số nhiều.' },
+            { question: 'Life in the countryside is _______ than life in the city.', options: ['peacefuler', 'more peaceful', 'most peaceful', 'as peaceful'], correctIndex: 1, explanation: 'So sánh hơn tính từ dài: more + adj + than.' },
+            { question: 'My English is _______ than my brother\'s English.', options: ['gooder', 'more good', 'better', 'best'], correctIndex: 2, explanation: 'Dạng so sánh hơn bất quy tắc của good là better.' },
+            { question: 'Is there _______ milk left in the fridge?', options: ['some', 'any', 'many', 'a'], correctIndex: 1, explanation: 'Câu nghi vấn dùng any.' },
+            { question: 'You _______ make noise in the library.', options: ['must', 'mustn\'t', 'should', 'can'], correctIndex: 1, explanation: 'Cấm đoán dùng mustn\'t.' },
+          ],
+          mythuat6: [
+            { question: 'Ba màu cơ bản (màu gốc) trong tạo hình Mỹ thuật là:', options: ['Đỏ, Vàng, Lam', 'Cam, Lục, Tím', 'Trắng, Đen, Xám', 'Hồng, Nâu, Vàng'], correctIndex: 0, explanation: 'Màu cơ bản gồm Đỏ, Vàng và Lam.' },
+            { question: 'Pha trộn màu Đỏ và màu Vàng theo tỉ lệ cân bằng sẽ tạo thành màu gì?', options: ['Màu Tím', 'Màu Cam', 'Màu Lục', 'Màu Nâu'], correctIndex: 1, explanation: 'Đỏ + Vàng tạo ra màu Cam.' },
+            { question: 'Họa tiết trang trí dân tộc thường lấy cảm hứng từ đâu?', options: ['Hoa lá, chim thú, sóng nước, đời sống', 'Chỉ có hình chữ nhật', 'Biển báo giao thông', 'Ký hiệu toán học'], correctIndex: 0, explanation: 'Họa tiết dân gian gắn bó với thiên nhiên và đời sống.' },
+            { question: 'Nhịp điệu trong tranh vẽ được tạo nên nhờ:', options: ['Sự lặp lại có biến đổi của hình, màu, nét', 'Chỉ dùng một chấm nhỏ', 'Để trống toàn bộ tờ giấy', 'Tô đậm một góc duy nhất'], correctIndex: 0, explanation: 'Lặp lại và biến đổi hình/màu tạo nhịp điệu thị giác.' },
+            { question: 'Vật liệu tái chế nào thường dùng làm sản phẩm mĩ thuật ứng dụng?', options: ['Giấy báo cũ, bìa carton, chai nhựa', 'Thủy tinh vỡ sắc nhọn', 'Hóa chất độc hại', 'Pin đã qua sử dụng'], correctIndex: 0, explanation: 'Giấy bìa, chai nhựa sạch an toàn để tạo tác phẩm.' },
+          ],
+          amnhac6: [
+            { question: 'Khuông nhạc chuẩn trong kí hiệu âm nhạc gồm mấy dòng kẻ ngang?', options: ['4 dòng kẻ', '5 dòng kẻ', '6 dòng kẻ', '7 dòng kẻ'], correctIndex: 1, explanation: 'Khuông nhạc gồm 5 dòng kẻ và 4 khe.' },
+            { question: 'Nốt nhạc nào nằm ở dòng kẻ thứ hai tính từ dưới lên trên khuông nhạc?', options: ['Nốt Đô', 'Nốt Son', 'Nốt La', 'Nốt Pha'], correctIndex: 1, explanation: 'Khóa Son bắt đầu từ dòng kẻ thứ hai (nốt Son).' },
+            { question: 'Trong nhịp 2/4, mỗi ô nhịp có giá trị trường độ tương đương bao nhiêu nốt đen?', options: ['1 nốt đen', '2 nốt đen', '3 nốt đen', '4 nốt đen'], correctIndex: 1, explanation: 'Nhịp 2/4 có 2 phách, mỗi phách bằng 1 nốt đen.' },
+            { question: 'Dấu lặng đen có giá trị trường độ bằng:', options: ['Nốt trắng', 'Nốt đen', 'Nốt móc đơn', 'Nốt tròn'], correctIndex: 1, explanation: 'Dấu lặng đen nghỉ bằng trường độ 1 nốt đen.' },
+            { question: 'Khi hát tập thể, học sinh cần chú ý điều gì?', options: ['Lấy hơi đều, hát đúng cao độ và trường độ, hòa giọng', 'Hát thật to át bạn khác', 'Không cần lắng nghe nhạc đệm', 'Vừa chạy nhảy vừa hát'], correctIndex: 0, explanation: 'Hát đúng cao độ, tiết tấu và hòa giọng cùng tập thể.' },
+          ],
+          tinhoc6: [
+            { question: 'Thông tin là gì?', options: ['Những gì đem lại sự hiểu biết cho con người về thế giới và chính mình', 'Chỉ là các con số trên máy tính', 'Chỉ là âm thanh phát ra từ loa', 'Chỉ là hình ảnh chụp từ điện thoại'], correctIndex: 0, explanation: 'Thông tin mang lại hiểu biết cho con người.' },
+            { question: 'Vật mang tin là gì?', options: ['Phương tiện chứa đựng, lưu trữ và truyền tải thông tin', 'Bàn phím máy tính', 'Dây sạc điện thoại', 'Ổ cắm điện'], correctIndex: 0, explanation: 'Vật mang tin lưu trữ và truyền tin (giấy, đĩa, thẻ nhớ...).' },
+            { question: 'Thiết bị nào sau đây là thiết bị vào (nhập dữ liệu) của máy tính?', options: ['Màn hình', 'Máy in', 'Bàn phím và chuột', 'Loa'], correctIndex: 2, explanation: 'Bàn phím, chuột đưa dữ liệu vào máy tính.' },
+            { question: 'Khi tìm kiếm thông tin trên mạng Internet, em cần làm gì?', options: ['Chọn từ khóa rõ ràng và kiểm chứng độ tin cậy của nguồn tin', 'Tin ngay mọi thông tin chưa kiểm chứng', 'Bấm vào đường link lạ', 'Chia sẻ thông tin cá nhân công khai'], correctIndex: 0, explanation: 'Tìm kiếm có từ khóa và kiểm chứng nguồn thông tin.' },
+            { question: 'Thư điện tử (Email) gồm những thành phần chính nào?', options: ['Địa chỉ người nhận, chủ đề, nội dung, tệp đính kèm', 'Chỉ có số điện thoại', 'Chỉ có hình ảnh', 'Chỉ có mật khẩu'], correctIndex: 0, explanation: 'Email gồm người nhận, tiêu đề/chủ đề, nội dung và đính kèm.' },
+          ],
+          hdtn6: [
+            { question: 'Để xây dựng kế hoạch cá nhân hiệu quả, bước đầu tiên em cần làm là:', options: ['Xác định mục tiêu rõ ràng và thời gian thực hiện', 'Làm bừa không cần thứ tự', 'Giao hết cho người khác', 'Chỉ ghi cho có'], correctIndex: 0, explanation: 'Xác định mục tiêu và khung thời gian cụ thể.' },
+            { question: 'Khi tham gia hoạt động tập thể ở trường, thái độ đúng đắn là:', options: ['Hợp tác, tôn trọng ý kiến chung và hoàn thành phần việc được giao', 'Chỉ làm việc mình thích, bỏ mặc nhóm', 'Tranh công khi thành công', 'Đổ lỗi khi gặp khó khăn'], correctIndex: 1, explanation: 'Tinh thần hợp tác và trách nhiệm tập thể.' },
+            { question: 'Hành động nào góp phần bảo vệ môi trường xanh – sạch – đẹp tại trường học?', options: ['Phân loại rác đúng nơi quy định và chăm sóc cây xanh', 'Vứt rác bừa bãi ra sân trường', 'Bẻ cành hoa trong khuôn viên', 'Xả nước sinh hoạt lãng phí'], correctIndex: 0, explanation: 'Giữ vệ sinh chung và chăm sóc cây xanh.' },
+            { question: 'Khi có mâu thuẫn nhỏ với bạn bè, cách giải quyết tích cực là:', options: ['Lắng nghe, trao đổi bình tĩnh để hiểu nhau và tìm tiếng nói chung', 'Cãi vã hoặc cô lập bạn', 'Nhờ người khác đánh nhau', 'Giận dỗi kéo dài'], correctIndex: 0, explanation: 'Trao đổi ôn hòa, lắng nghe và tôn trọng lẫn nhau.' },
+            { question: 'Nhận diện điểm mạnh của bản thân giúp em:', options: ['Tự tin phát huy sở trường và lựa chọn hoạt động phù hợp', 'Chủ quan lười học', 'Coi thường người khác', 'Ngại thử thách mới'], correctIndex: 0, explanation: 'Phát huy điểm mạnh giúp học tập và rèn luyện tốt hơn.' },
+          ],
+          gdqp_tc6: [
+            { question: 'Trước khi tập luyện thể dục thể thao, việc bắt buộc phải làm là:', options: ['Khởi động kỹ các khớp và làm nóng cơ thể', 'Chạy hết tốc lực ngay lập tức', 'Ăn thật no trước khi tập', 'Ngồi yên không vận động'], correctIndex: 0, explanation: 'Khởi động giúp phòng tránh chấn thương cơ, khớp.' },
+            { question: 'Tư thế đứng nghiêm cơ bản trong đội hình đội ngũ gồm:', options: ['Đứng thẳng, hai gót chân chạm nhau, bàn chân mở hình chữ V, mắt nhìn thẳng', 'Đứng chùng gối, nghiêng đầu', 'Hai tay đút túi quần', 'Nói chuyện khi đứng hàng'], correctIndex: 0, explanation: 'Đúng tư thế nghiêm chuẩn đội hình đội ngũ.' },
+            { question: 'Khi tham gia trò chơi vận động tập thể, điều quan trọng nhất là:', options: ['Tuân thủ luật chơi, an toàn và đoàn kết hỗ trợ đồng đội', 'Cố tình phạm luật để thắng', 'Xô đẩy gây nguy hiểm cho bạn', 'Bỏ cuộc giữa chừng'], correctIndex: 0, explanation: 'An toàn, trung thực và tinh thần đồng đội.' },
+            { question: 'Sau khi vận động mạnh ra nhiều mồ hôi, em nên:', options: ['Thả lỏng cơ thể, lau mồ hôi và uống từng ngụm nước nhỏ', 'Tắm nước lạnh ngay lập tức', 'Uống ực thật nhiều nước đá', 'Ngồi ngay trước quạt gió mạnh'], correctIndex: 0, explanation: 'Thả lỏng và bổ sung nước đúng cách giúp cơ thể hồi phục an toàn.' },
+            { question: 'Rèn luyện thể chất hằng ngày mang lại lợi ích gì?', options: ['Tăng cường sức khỏe, sự dẻo dai và tinh thần minh mẫn', 'Làm tốn thời gian học tập', 'Gây mệt mỏi kéo dài', 'Không có tác dụng'], correctIndex: 0, explanation: 'Vận động đều đặn giúp khỏe mạnh và học tập hiệu quả.' },
+          ],
+        };
+      }
+
+      function createExamOnlyQuestionBank() {
+        return {
+          van6: [
+            { question: 'Nhân vật Thánh Gióng vươn vai thành tráng sĩ nhổ tre đánh giặc thể hiện ước mơ gì của nhân dân?', options: ['Ước mơ làm giàu nhanh chóng', 'Khát vọng sức mạnh phi thường để bảo vệ đất nước', 'Mong muốn đi du ngoạn khắp nơi', 'Ước mơ chinh phục thiên nhiên'], correctIndex: 1, explanation: 'Thể hiện lòng yêu nước và khát vọng sức mạnh đánh giặc cứu nước.' },
+            { question: 'Văn bản "Bài học đường đời đầu tiên" được kể theo ngôi thứ mấy?', options: ['Ngôi thứ nhất (Dế Mèn tự kể)', 'Ngôi thứ hai', 'Ngôi thứ ba giấu mình', 'Ngôi thứ nhất số nhiều'], correctIndex: 0, explanation: 'Dế Mèn xưng "tôi" trực tiếp kể lại câu chuyện.' },
+            { question: 'Biện pháp tu từ nào được dùng trong câu: "Mặt trời xuống biển như hòn lửa"?', options: ['Nhân hóa', 'So sánh', 'Điệp ngữ', 'Nói quá'], correctIndex: 1, explanation: 'So sánh mặt trời với hòn lửa qua từ "như".' },
+            { question: 'Từ nào sau đây là từ ghép phân loại?', options: ['xe đạp, bánh chưng, áo dài', 'xanh xao, lấp lánh', 'nhà cửa, quần áo', 'bàn ghế, ruộng vườn'], correctIndex: 0, explanation: 'Xe đạp, bánh chưng, áo dài chỉ từng loại sự vật cụ thể.' },
+            { question: 'Dòng nào nêu đúng đặc điểm của văn bản Hồi kí?', options: ['Ghi chép lại những sự việc có thật mà tác giả từng trải qua', 'Kể chuyện tưởng tượng hoàn toàn', 'Chỉ viết bằng thơ lục bát', 'Giới thiệu quy tắc một trò chơi'], correctIndex: 0, explanation: 'Hồi kí ghi lại sự kiện chân thực gắn với trải nghiệm của tác giả.' },
+          ],
+          toan6: [
+            { question: 'ƯCLN(18, 24) bằng bao nhiêu?', options: ['3', '6', '12', '72'], correctIndex: 1, explanation: '18 = 2·3², 24 = 2³·3 => ƯCLN(18, 24) = 2·3 = 6.' },
+            { question: 'Kết quả phép tính (-12) + 25 - (-7) là:', options: ['6', '20', '-20', '30'], correctIndex: 1, explanation: '-12 + 25 + 7 = 20.' },
+            { question: 'Số đối của số nguyên -2026 là:', options: ['-2026', '2026', '0', '1/2026'], correctIndex: 1, explanation: 'Hai số đối nhau có tổng bằng 0.' },
+            { question: 'Hình bình hành có đáy dài 12 cm, chiều cao tương ứng 5 cm thì diện tích là:', options: ['30 cm²', '60 cm²', '17 cm²', '34 cm²'], correctIndex: 1, explanation: 'S = a · h = 12 · 5 = 60 cm².' },
+            { question: 'Tập hợp các ước tự nhiên của 10 là:', options: ['{1; 2; 5; 10}', '{0; 1; 2; 5; 10}', '{2; 5}', '{1; 10}'], correctIndex: 0, explanation: '10 chia hết cho 1, 2, 5, 10.' },
+          ],
+          khtn6: [
+            { question: 'Dụng cụ nào dùng để đo thể tích chất lỏng trong phòng thí nghiệm?', options: ['Cân đồng hồ', 'Ống đong, bình chia độ', 'Nhiệt kế y tế', 'Thước cuộn'], correctIndex: 1, explanation: 'Ống đong và cốc chia độ dùng để đo thể tích chất lỏng.' },
+            { question: 'Nhiên liệu nào sau đây thuộc nhóm nhiên liệu khí?', options: ['Than đá', 'Khí gas (LPG), khí tự nhiên', 'Củi khô', 'Dầu hỏa'], correctIndex: 1, explanation: 'Khí gas và khí tự nhiên tồn tại ở thể khí.' },
+            { question: 'Cấp độ tổ chức cơ thể đa bào từ thấp đến cao là:', options: ['Tế bào -> Mô -> Cơ quan -> Hệ cơ quan -> Cơ thể', 'Mô -> Tế bào -> Cơ quan -> Cơ thể', 'Cơ quan -> Mô -> Tế bào -> Cơ thể', 'Hệ cơ quan -> Cơ quan -> Mô -> Tế bào'], correctIndex: 0, explanation: 'Trình tự chuẩn từ tế bào đến cơ thể hoàn chỉnh.' },
+            { question: 'Nước tinh khiết sôi ở nhiệt độ bao nhiêu trong điều kiện áp suất chuẩn?', options: ['0 °C', '50 °C', '100 °C', '37 °C'], correctIndex: 2, explanation: 'Nước sôi ở 100 °C và đông đặc ở 0 °C.' },
+            { question: 'Nhóm sinh vật nào thuộc giới Nguyên sinh?', options: ['Trùng roi, trùng giày, tảo lục đơn bào', 'Cây phượng, cây lúa', 'Con gà, con cá', 'Nấm rơm, nấm hương'], correctIndex: 0, explanation: 'Trùng roi, trùng giày thuộc giới Nguyên sinh.' },
+          ],
+          lsdl6: [
+            { question: 'Dấu tích người tối cổ được tìm thấy ở Việt Nam tại địa điểm nào?', options: ['Hang Thẩm Khuyên, Thẩm Hai (Lạng Sơn)', 'Kinh thành Huế', 'Phố cổ Hội An', 'Hoàng thành Thăng Long'], correctIndex: 0, explanation: 'Hang Thẩm Khuyên, Thẩm Hai (Lạng Sơn) và núi Đọ (Thanh Hóa).' },
+            { question: 'Nhà nước Văn Lang ra đời vào khoảng thế kỉ thứ mấy TCN?', options: ['Thế kỉ VII TCN', 'Thế kỉ X CN', 'Thế kỉ II TCN', 'Thế kỉ XV CN'], correctIndex: 0, explanation: 'Khoảng thế kỉ VII TCN do Hùng Vương đứng đầu.' },
+            { question: 'Đường Xích đạo là vĩ tuyến bao nhiêu độ?', options: ['0°', '23°27′', '66°33′', '90°'], correctIndex: 0, explanation: 'Xích đạo là vĩ tuyến gốc 0°.' },
+            { question: 'Việt Nam nằm ở múi giờ số mấy trên Trái Đất?', options: ['Múi giờ số 0', 'Múi giờ số 7', 'Múi giờ số 9', 'Múi giờ số 12'], correctIndex: 1, explanation: 'Việt Nam thuộc múi giờ GMT+7.' },
+            { question: 'Lớp khí quyển nằm sát bề mặt Trái Đất, nơi diễn ra các hiện tượng thời tiết là:', options: ['Tầng đối lưu', 'Tầng bình lưu', 'Tầng giữa', 'Tầng nhiệt'], correctIndex: 0, explanation: 'Tầng đối lưu chứa 80% không khí và hơi nước.' },
+          ],
+          gdcd6: [
+            { question: 'Việc làm nào thể hiện lòng biết ơn đối với thầy cô giáo?', options: ['Chăm chỉ học tập, lễ phép và nghe lời dạy bảo', 'Chỉ chào hỏi khi có kiểm tra', 'Bỏ giờ đi chơi điện tử', 'Nói chuyện riêng trong lớp'], correctIndex: 0, explanation: 'Lễ phép và cố gắng học tập tốt là cách tri ân thiết thực.' },
+            { question: 'Khi mắc lỗi làm hỏng đồ dùng của bạn, em nên làm gì?', options: ['Đổ lỗi cho người khác', 'Chân thành xin lỗi và cùng tìm cách khắc phục', 'Giấu nhẹm đi không nói', 'Bỏ chạy khỏi lớp'], correctIndex: 1, explanation: 'Dũng cảm nhận lỗi thể hiện sự trung thực và tự trọng.' },
+            { question: 'Biểu hiện của người sống tiết kiệm là:', options: ['Tắt điện, khóa vòi nước khi không sử dụng', 'Mua sắm lãng phí theo phong trào', 'Xé giấy vở mới để gấp máy bay', 'Bỏ thừa nhiều thức ăn'], correctIndex: 0, explanation: 'Sử dụng hợp lý điện, nước, tiền bạc và thời gian.' },
+            { question: 'Tình huống khẩn cấp nào cần gọi số điện thoại 114?', options: ['Cứu hỏa, cháy nổ và cứu nạn cứu hộ', 'Cấp cứu y tế', 'Báo mất trộm xe đạp', 'Hỏi thông tin thời tiết'], correctIndex: 0, explanation: '114 là đường dây nóng Cảnh sát PCCC & CNCH.' },
+            { question: 'Quyền trẻ em được quy định trong văn bản pháp luật nào ở nước ta?', options: ['Luật Trẻ em năm 2016', 'Luật Giao thông đường bộ', 'Luật Doanh nghiệp', 'Luật Đất đai'], correctIndex: 0, explanation: 'Luật Trẻ em năm 2016 bảo vệ các quyền cơ bản của trẻ em.' },
+          ],
+          congnghe6: [
+            { question: 'Khu vực nào trong nhà ở cần bố trí nơi thoáng khí, có hệ thống thoát mùi và tách biệt nơi ngủ?', options: ['Khu vực bếp nấu ăn', 'Phòng ngủ', 'Góc học tập', 'Ban công phơi đồ'], correctIndex: 0, explanation: 'Bếp nấu cần thông thoáng để tránh khói mùi ảnh hưởng sinh hoạt.' },
+            { question: 'Biện pháp nào giúp tiết kiệm điện năng trong gia đình?', options: ['Sử dụng đèn LED và tận dụng ánh sáng tự nhiên', 'Bật điều hòa 16°C và mở toang cửa sổ', 'Để tivi chạy suốt đêm khi đã ngủ', 'Cắm sạc điện thoại liên tục cả ngày'], correctIndex: 0, explanation: 'Đèn LED tiêu thụ ít điện và ánh sáng tự nhiên giảm chi phí chiếu sáng.' },
+            { question: 'Bảo quản thực phẩm bằng cách phơi khô hoặc sấy khô dựa trên nguyên tắc nào?', options: ['Làm giảm lượng nước trong thực phẩm để vi khuẩn không phát triển', 'Tăng thêm nước cho thực phẩm', 'Làm đông cứng thực phẩm ở -18°C', 'Ngâm thực phẩm trong nước muối loãng'], correctIndex: 0, explanation: 'Vi sinh vật cần độ ẩm để phát triển; làm khô giúp bảo quản lâu hơn.' },
+            { question: 'Trang phục đi học của học sinh THCS cần đảm bảo tiêu chí nào?', options: ['Gọn gàng, lịch sự, thấm hút mồ hôi và phù hợp nội quy nhà trường', 'Cầu kỳ, nhiều phụ kiện đắt tiền', 'Chất liệu bí bách, khó vận động', 'Màu sắc quá sặc sỡ phản cảm'], correctIndex: 0, explanation: 'Trang phục học đường cần gọn gàng, thoải mái và đúng quy định.' },
+            { question: 'Bàn là (bàn ủi) điện hoạt động dựa trên tác dụng nào của dòng điện?', options: ['Tác dụng nhiệt của dòng điện', 'Tác dụng phát quang', 'Tác dụng từ trường', 'Tác dụng hóa học'], correctIndex: 0, explanation: 'Dây đốt nóng chuyển hóa điện năng thành nhiệt năng.' },
+          ],
+          anh6: [
+            { question: 'She _______ to school by bicycle every morning.', options: ['go', 'goes', 'going', 'is going'], correctIndex: 1, explanation: 'Thì hiện tại đơn với chủ ngữ ngôi thứ 3 số ít "She" thêm "es".' },
+            { question: 'How _______ books are there on the bookshelf?', options: ['much', 'many', 'any', 'some'], correctIndex: 1, explanation: '"books" là danh từ đếm được số nhiều nên dùng "How many".' },
+            { question: 'The post office is _______ the bank and the supermarket.', options: ['between', 'next', 'front', 'opposite to'], correctIndex: 0, explanation: 'Cấu trúc: between A and B (ở giữa A và B).' },
+            { question: 'Mount Everest is the _______ mountain in the world.', options: ['high', 'higher', 'highest', 'most high'], correctIndex: 2, explanation: 'So sánh nhất của tính từ ngắn "high" là "the highest".' },
+            { question: 'Tet is a time for family _______.', options: ['gathering', 'gather', 'gathers', 'gathered'], correctIndex: 0, explanation: 'Cụm danh từ "family gathering" (sum họp gia đình).' },
+          ],
+          mythuat6: [
+            { question: 'Màu thứ cấp (màu bậc 2) được tạo ra từ sự pha trộn của:', options: ['Hai màu cơ bản', 'Màu trắng và màu đen', 'Ba màu bất kỳ', 'Màu xám và màu nâu'], correctIndex: 0, explanation: 'Pha 2 màu cơ bản tạo màu bậc 2 (Cam, Lục, Tím).' },
+            { question: 'Cặp màu nào sau đây là cặp màu bổ túc?', options: ['Đỏ và Lục', 'Đỏ và Vàng', 'Lam và Tím', 'Đen và Trắng'], correctIndex: 0, explanation: 'Cặp màu bổ túc gồm Đỏ – Lục, Vàng – Tím, Lam – Cam.' },
+            { question: 'Trọng tâm của bức tranh giúp người xem:', options: ['Dễ nhận ra chủ đề chính nổi bật nhất của tác phẩm', 'Thấy bức tranh rối mắt hơn', 'Không phân biệt được chính phụ', 'Chỉ nhìn vào khung viền'], correctIndex: 0, explanation: 'Trọng tâm làm nổi bật nội dung chính của bức tranh.' },
+            { question: 'Khi vẽ tranh đề tài gia đình, em nên thể hiện:', options: ['Tình cảm gắn bó, hoạt động sinh hoạt ấm áp của các thành viên', 'Hình ảnh bạo lực, xung đột', 'Cảnh hoàn toàn trống rỗng', 'Chép nguyên xi một hình khối'], correctIndex: 0, explanation: 'Bám sát chủ đề tình cảm gia đình.' },
+            { question: 'Bố cục tranh hài hòa, cân đối có đặc điểm:', options: ['Mảng chính, mảng phụ rõ ràng, vừa vặn trên khung hình', 'Dồn hết vào một góc nhỏ', 'Quá nhiều chi tiết vụn vặt rời rạc', 'Không có mảng chính'], correctIndex: 0, explanation: 'Bố cục cân đối tạo sự hài hòa cho tác phẩm.' },
+          ],
+          amnhac6: [
+            { question: 'Cao độ của 7 nốt nhạc cơ bản theo thứ tự đi lên là:', options: ['Đồ – Rê – Mi – Pha – Son – La – Si', 'Son – La – Si – Đồ – Rê – Mi – Pha', 'La – Si – Đồ – Rê – Mi – Pha – Son', 'Pha – Son – La – Si – Đồ – Rê – Mi'], correctIndex: 0, explanation: 'Thang âm tự nhiên đi lên từ Đồ đến Si.' },
+            { question: 'Nốt trắng có giá trị trường độ gấp mấy lần nốt đen?', options: ['2 lần', '3 lần', '4 lần', 'Bằng nhau'], correctIndex: 0, explanation: '1 nốt trắng = 2 nốt đen.' },
+            { question: 'Dấu nhắc lại trong bản nhạc có tác dụng gì?', options: ['Yêu cầu hát hoặc chơi lại đoạn nhạc nằm giữa hai dấu nhắc lại', 'Ngừng hẳn bản nhạc', 'Tăng tốc độ gấp đôi', 'Hát nhỏ dần đến hết'], correctIndex: 0, explanation: 'Dấu nhắc lại dùng để lặp lại đoạn nhạc được quy định.' },
+            { question: 'Tính chất nhịp điệu của bản hành khúc thường:', options: ['Rõ ràng, khỏe khoắn, đều đặn theo bước đi', 'Chậm rãi, ru ngủ', 'Tự do không có phách', 'Rời rạc, ngắt quãng'], correctIndex: 0, explanation: 'Hành khúc có tiết tấu rõ ràng, khỏe khoắn.' },
+            { question: 'Tư thế ngồi hát đúng cách là:', options: ['Ngồi thẳng lưng, thả lỏng vai, giữ khoảng cách hợp lý', 'Khòm lưng, gục đầu sát bàn', 'Vắt chéo chân, nghiêng người', 'Nằm dài trên ghế'], correctIndex: 0, explanation: 'Ngồi thẳng lưng giúp lấy hơi sâu và phát âm rõ ràng.' },
+          ],
+          tinhoc6: [
+            { question: 'Dữ liệu là gì?', options: ['Thông tin được thể hiện dưới dạng số, văn bản, hình ảnh, âm thanh... trong máy tính', 'Chỉ là vỏ máy tính', 'Chỉ là dây nguồn', 'Chỉ là ánh sáng màn hình'], correctIndex: 0, explanation: 'Dữ liệu là dạng thể hiện của thông tin để máy tính xử lý.' },
+            { question: 'Thiết bị nào sau đây là thiết bị ra (xuất thông tin) của máy tính?', options: ['Chuột máy tính', 'Bàn phím', 'Màn hình và máy in', 'Micro'], correctIndex: 2, explanation: 'Màn hình, máy in, loa đưa thông tin ra ngoài.' },
+            { question: 'Quy trình xử lý thông tin của máy tính gồm các bước:', options: ['Tiếp nhận dữ liệu (Vào) → Xử lý → Xuất thông tin (Ra)', 'Xuất thông tin → Nhập dữ liệu → Xóa', 'Lưu trữ → Tắt máy', 'Chỉ nhập dữ liệu'], correctIndex: 0, explanation: 'Chu trình cơ bản: Nhập -> Xử lý -> Xuất.' },
+            { question: 'Mật khẩu tài khoản học tập an toàn nên:', options: ['Đủ độ dài, kết hợp chữ hoa, chữ thường, số và không chia sẻ cho người lạ', 'Là tên thật hoặc ngày sinh dễ đoán', 'Đặt giống hệt nhau cho mọi tài khoản', 'Ghi công khai trên bảng lớp'], correctIndex: 0, explanation: 'Mật khẩu mạnh và giữ bí mật giúp bảo vệ tài khoản.' },
+            { question: 'Khi nhận được tin nhắn lừa đảo nhận quà miễn phí kèm link lạ, em nên:', options: ['Không bấm vào link, không cung cấp thông tin cá nhân và báo người lớn/thầy cô', 'Nhập ngay tên đăng nhập và mật khẩu', 'Chuyển tiếp cho nhiều bạn', 'Tải tệp lạ về máy'], correctIndex: 0, explanation: 'Cảnh giác với tin nhắn/đường link đáng ngờ trên mạng.' },
+          ],
+          hdtn6: [
+            { question: 'Khi đặt mục tiêu học tập theo tuần, em nên:', options: ['Chia nhỏ công việc theo từng ngày và kiểm tra kết quả cuối tuần', 'Đặt mục tiêu mơ hồ không có thời hạn', 'Chỉ làm dồn vào phút chót', 'Bỏ qua khi gặp khó khăn'], correctIndex: 0, explanation: 'Chia nhỏ mục tiêu và rà soát tiến độ giúp đạt kết quả tốt.' },
+            { question: 'Ứng xử văn minh trên mạng xã hội của học sinh là:', options: ['Không bình luận xúc phạm, không lan truyền tin giả và tôn trọng người khác', 'Dùng ngôn ngữ thiếu văn hóa', 'Đăng ảnh người khác khi chưa được phép', 'Tranh cãi gay gắt'], correctIndex: 0, explanation: 'Giữ chuẩn mực đạo đức và văn hóa số.' },
+            { question: 'Việc làm nào thể hiện trách nhiệm với cộng đồng nơi em sinh sống?', options: ['Tham gia dọn vệ sinh ngõ xóm, giúp đỡ người già neo đơn cùng gia đình', 'Xả rác ra đường phố', 'Phá hoại thiết bị công cộng', 'Thờ ơ với xung quanh'], correctIndex: 0, explanation: 'Tích cực tham gia các việc làm có ích cho cộng đồng.' },
+            { question: 'Để quản lý thời gian biểu hợp lý, em cần:', options: ['Cân đối giữa học tập, nghỉ ngơi, vận động và giúp đỡ gia đình', 'Chơi game suốt nhiều giờ liền', 'Thức khuya dậy trễ', 'Bỏ bữa ăn'], correctIndex: 0, explanation: 'Cân bằng học tập và sinh hoạt giúp giữ sức khỏe tốt.' },
+            { question: 'Khi được giao nhiệm vụ nhóm trưởng, em nên:', options: ['Phân công rõ ràng, lắng nghe thành viên và động viên cả nhóm hoàn thành đúng hạn', 'Làm tất cả một mình rồi trách mọi người', 'Áp đặt ý kiến cá nhân', 'Bỏ mặc công việc chung'], correctIndex: 0, explanation: 'Điều phối công bằng và khích lệ tinh thần đồng đội.' },
+          ],
+          gdqp_tc6: [
+            { question: 'Khẩu lệnh "Nghiêm!" dùng để:', options: ['Chuyển đội hình sang tư thế đứng nghiêm sẵn sàng nhận lệnh', 'Cho phép giải tán hàng ngũ', 'Bắt đầu chạy bộ', 'Ngồi xuống nghỉ'], correctIndex: 0, explanation: 'Khẩu lệnh "Nghiêm!" đưa người tập về tư thế nghiêm.' },
+            { question: 'Khi chạy cự li ngắn, động tác đánh tay nên:', options: ['Đánh tay tự nhiên theo nhịp chân, khuỷu tay gập khoảng 90 độ', 'Duỗi thẳng cứng đờ hai tay', 'Vung tay ngang mặt', 'Buông thõng không đánh tay'], correctIndex: 0, explanation: 'Đánh tay nhịp nhàng phối hợp với bước chạy giúp tăng tốc hiệu quả.' },
+            { question: 'Nguyên tắc an toàn trong giờ học Thể dục là:', options: ['Mang giày/trang phục phù hợp, tập đúng hướng dẫn của giáo viên', 'Đùa nghịch trên dụng cụ tập', 'Tự ý leo trèo khi chưa được phép', 'Giấu khi bị đau khớp'], correctIndex: 0, explanation: 'Tuân thủ hướng dẫn và trang phục giúp đảm bảo an toàn.' },
+            { question: 'Bài tập rèn luyện sự khéo léo và thăng bằng giúp ích cho:', options: ['Khả năng giữ thăng bằng, phối hợp vận động và phản xạ cơ thể', 'Giảm sức bền', 'Cứng khớp', 'Mất tập trung'], correctIndex: 0, explanation: 'Phát triển khả năng giữ thăng bằng và phối hợp động tác.' },
+            { question: 'Thái độ tích cực trong giờ Thể dục là:', options: ['Chủ động tập luyện, cổ vũ bạn bè và giữ vệ sinh sân bãi', 'Than phiền, né tránh vận động', 'Vứt chai nước bừa bãi trên sân', 'Trêu chọc bạn tập chậm'], correctIndex: 0, explanation: 'Tích cực tập luyện và hỗ trợ bạn cùng tiến bộ.' },
+          ],
+        };
+      }
+
+      function createDefaultState() {
+        const rooms = {};
+        const set200 = {};
+        SUBJECTS.forEach((s) => {
+          set200[s.id] = 'THI 001';
+          rooms[s.id] = {
+            status: s.id === 'toan6' ? 'active' : 'locked',
+            activeSetCode: 'THI 001',
+            durationMinutes: s.defaultDuration,
+            questionCount: 15,
+            shuffleQuestions: true,
+            activatedAt: s.id === 'toan6' ? Date.now() : null,
+          };
+        });
+
+        return {
+          role: 'student',
+          teacherAuthenticated: false,
+          teacherPassword: '1234',
+          showTeacherAuthModal: false,
+          teacherAuthError: '',
+          activeTab: 'review',
+          teacherTab: 'rooms',
+          teacherToolSearch: '',
+          selectedSubject: 'toan6',
+          reviewMode: 'flashcard',
+          reviewSetCode: 'ÔN 001',
+          flashcardIndex: 0,
+          flashcardFlipped: false,
+          reviewAnswers: {},
+          reviewVanPassage: 'Bài đọc ôn tập: Buổi sáng mùa thu, bầu trời trong xanh như mặt nước mùa thu in bóng mây trắng. Trên con đường làng quen thuộc, từng tốp học sinh ríu rít cắp sách tới trường trong tiếng gió thu xào xạc qua rặng tre đầu xóm.',
+          reviewVanWritingPrompt: 'Đề luyện viết đoạn văn (Ôn tập): Viết một đoạn văn ngắn (khoảng 5 - 7 câu) tả lại cảnh buổi sáng trên quê hương em, trong đó có sử dụng ít nhất một phép so sánh hoặc nhân hóa.',
+          reviewVanWritingText: '',
+          reviewVanAudioUrl: null,
+          student: {
+            name: '',
+            className: '6A1',
+            loggedIn: false,
+          },
+          rooms,
+          active200Sets: set200,
+          questionBank: createBaseQuestionBank(),
+          examQuestionBank: createExamOnlyQuestionBank(),
+          examSchedules: [
+            {
+              id: 'sch_1',
+              subjectId: 'toan6',
+              date: '2026-12-10',
+              time: '07:30',
+              roomName: 'Phòng thi trực tuyến chống gian lận 01',
+              note: 'Chuẩn bị giấy nháp trắng, nghiêm cấm rời màn hình hoặc dùng thiết bị thứ hai.'
+            },
+            {
+              id: 'sch_2',
+              subjectId: 'van6',
+              date: '2026-12-11',
+              time: '07:30',
+              roomName: 'Phòng thi trực tuyến chống gian lận 01',
+              note: 'Kiểm tra micro trước khi vào phòng để thu âm phần đọc diễn cảm và làm bài viết đoạn văn.'
+            }
+          ],
+          studyGuides: {
+            van6: {
+              title: 'Đề cương ôn tập trọng tâm Ngữ văn 6',
+              content: '1. Truyện truyền thuyết & Cổ tích: Nắm vững nhân vật, sự kiện lịch sử và yếu tố kỳ ảo.\n2. Thơ lục bát: Quy luật gieo vần tiếng 6 - 6 và 8 - 6, ngắt nhịp chẵn.\n3. Kỹ năng Đọc - Viết - Nói: Đọc diễn cảm đoạn văn, trả lời câu hỏi đọc hiểu và viết đoạn văn ngắn có sử dụng biện pháp tu từ.',
+              fileName: '',
+              fileDataUrl: '',
+              updatedAt: 'Hôm nay'
+            },
+            toan6: {
+              title: 'Đề cương ôn tập Toán 6 (Số học & Hình học)',
+              content: '1. Số nguyên: Quy tắc cộng, trừ, nhân, chia số nguyên và quy tắc dấu ngoặc.\n2. Chia hết & Số nguyên tố: Dấu hiệu chia hết cho 2, 3, 5, 9; tìm ƯCLN và BCNN.\n3. Hình học trực quan: Công thức tính chu vi, diện tích hình chữ nhật, hình thoi, hình thang cân.',
+              fileName: '',
+              fileDataUrl: '',
+              updatedAt: 'Hôm nay'
+            }
+          },
+          readingPrompts: {
+            van6: 'Đoạn văn thi đọc diễn cảm: Quê hương tôi có dòng sông xanh biếc, rặng tre rì rào trong gió sớm và tiếng trống trường vang vọng mỗi mùa khai giảng. Dòng sông ấy đã nuôi dưỡng bao thế hệ tuổi thơ lớn lên cùng những cánh diều no gió.'
+          },
+          writingPrompts: {
+            van6: 'Đề thi viết đoạn văn: Em hãy viết một đoạn văn ngắn (từ 5 đến 8 câu) nêu cảm nghĩ của em về một người thân trong gia đình hoặc về mái trường thân yêu của em.'
+          },
+          matrixOutput: '',
+          submissions: [],
+          examSession: null,
+        };
+      }
+
+      let state = createDefaultState();
+      let countdownInterval = null;
+      let mediaRecorder = null;
+      let audioChunks = [];
+      let isRecordingAudio = false;
+      let tempAudioUrl = null;
+      let tempAudioDuration = 0;
+      let recordingStartTs = 0;
+      let proctorWebcamStream = null;
+      let initialExamViewport = null;
+      let isRequestingMediaPermission = false;
+      let leaveGraceTimer = null;
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return;
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === 'object') {
+            state = {
+              ...state,
+              ...parsed,
+              rooms: { ...state.rooms, ...(parsed.rooms || {}) },
+              active200Sets: { ...state.active200Sets, ...(parsed.active200Sets || {}) },
+              questionBank: { ...state.questionBank, ...(parsed.questionBank || {}) },
+              examQuestionBank: { ...state.examQuestionBank, ...(parsed.examQuestionBank || {}) },
+              studyGuides: { ...state.studyGuides, ...(parsed.studyGuides || {}) },
+              readingPrompts: { ...state.readingPrompts, ...(parsed.readingPrompts || {}) },
+              writingPrompts: { ...state.writingPrompts, ...(parsed.writingPrompts || {}) },
+              examSchedules: Array.isArray(parsed.examSchedules) ? parsed.examSchedules : state.examSchedules,
+              submissions: Array.isArray(parsed.submissions) ? parsed.submissions : [],
+              teacherAuthenticated: false,
+              showTeacherAuthModal: false,
+              examSession: null,
+            };
+          }
+        } catch (e) {}
+      }
+
+      function saveState(broadcast = true) {
+        try {
+          const toSave = {
+            teacherPassword: state.teacherPassword,
+            rooms: state.rooms,
+            active200Sets: state.active200Sets,
+            questionBank: state.questionBank,
+            examQuestionBank: state.examQuestionBank,
+            studyGuides: state.studyGuides,
+            readingPrompts: state.readingPrompts,
+            writingPrompts: state.writingPrompts,
+            examSchedules: state.examSchedules,
+            submissions: state.submissions,
+          };
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(toSave));
+          if (broadcast && typeof BroadcastChannel !== 'undefined') {
+            const bc = new BroadcastChannel(CHANNEL_NAME);
+            bc.postMessage({ type: 'SYNC_STATE', payload: toSave });
+            bc.close();
+          }
+        } catch (e) {}
+      }
+
+      function showToast(message, type = 'info') {
+        const root = document.getElementById('toast-root');
+        if (!root) return;
+        const colors = {
+          success: 'bg-emerald-900 text-white border-emerald-400',
+          error: 'bg-rose-900 text-white border-rose-400',
+          warning: 'bg-amber-900 text-white border-amber-400',
+          info: 'bg-slate-900 text-white border-indigo-400',
+        };
+        const el = document.createElement('div');
+        el.className = `px-4 py-3 rounded-2xl border-l-4 shadow-xl text-xs sm:text-sm font-medium ${colors[type] || colors.info}`;
+        el.textContent = message;
+        root.appendChild(el);
+        setTimeout(() => el.remove(), 3800);
+      }
+
+      function seededRandom(seed) {
+        let s = seed % 2147483647;
+        if (s <= 0) s += 2147483646;
+        return function () {
+          s = (s * 16807) % 2147483647;
+          return (s - 1) / 2147483646;
+        };
+      }
+
+      function buildSetQuestions(subjectId, setCode, count = 15, shouldShuffle = false, isOfficialExam = false) {
+        const sourceBank = isOfficialExam ? state.examQuestionBank : state.questionBank;
+        const base = sourceBank[subjectId] || [];
+        if (base.length === 0) return [];
+        const setNum = parseInt(String(setCode).replace(/\D/g, ''), 10) || 1;
+        const rand = seededRandom(setNum * 97 + subjectId.length * 13 + (isOfficialExam ? 5000 : 0));
+        const list = [];
+        for (let i = 0; i < count; i++) {
+          const item = base[(i + setNum - 1) % base.length];
+          const opts = item.options.map((text, idx) => ({ text, isCorrect: idx === item.correctIndex }));
+          if (shouldShuffle) {
+            for (let j = opts.length - 1; j > 0; j--) {
+              const k = Math.floor(rand() * (j + 1));
+              [opts[j], opts[k]] = [opts[k], opts[j]];
+            }
+          }
+          list.push({
+            id: `${subjectId}_${isOfficialExam ? 'exam' : 'rev'}_${setNum}_${i}`,
+            question: item.question,
+            options: opts.map((o) => o.text),
+            correctIndex: opts.findIndex((o) => o.isCorrect),
+            explanation: item.explanation || '',
+          });
+        }
+        if (shouldShuffle) {
+          for (let i = list.length - 1; i > 0; i--) {
+            const j = Math.floor(rand() * (i + 1));
+            [list[i], list[j]] = [list[j], list[i]];
+          }
+        }
+        return list;
+      }
+
+      function isActiveExamLockdown() {
+        return Boolean(state.examSession && !state.examSession.submitted);
+      }
+
+      async function enterExamFullscreen() {
+        try {
+          const el = document.documentElement;
+          if (el.requestFullscreen && !document.fullscreenElement) {
+            await el.requestFullscreen();
+          }
+        } catch (e) {}
+      }
+
+      function exitExamFullscreen() {
+        try {
+          if (document.fullscreenElement && document.exitFullscreen) {
+            document.exitFullscreen().catch(() => {});
+          }
+        } catch (e) {}
+      }
+
+      async function startProctorWebcam() {
+        try {
+          if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return;
+          isRequestingMediaPermission = true;
+          proctorWebcamStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+          setTimeout(() => {
+            const vid = document.getElementById('proctor-webcam-video');
+            if (vid && proctorWebcamStream) {
+              vid.srcObject = proctorWebcamStream;
+            }
+          }, 80);
+        } catch (e) {
+          proctorWebcamStream = null;
+        } finally {
+          setTimeout(() => {
+            isRequestingMediaPermission = false;
+          }, 800);
+        }
+      }
+
+      function stopProctorWebcam() {
+        if (proctorWebcamStream) {
+          proctorWebcamStream.getTracks().forEach((t) => t.stop());
+          proctorWebcamStream = null;
+        }
+      }
+
+      function lockExamImmediatelyOnLeave(reasonText) {
+        if (!isActiveExamLockdown() || isRequestingMediaPermission || isRecordingAudio) return;
+        state.examSession.lockedCheating = true;
+        submitExamSession(`GIAN LẬN / VI PHẠM: ${reasonText}`);
+      }
+
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden) {
+          lockExamImmediatelyOnLeave('Rời màn hình thi / chuyển sang trang web khác');
+        } else if (leaveGraceTimer) {
+          clearTimeout(leaveGraceTimer);
+          leaveGraceTimer = null;
+        }
+      });
+
+      window.addEventListener('blur', () => {
+        if (!isActiveExamLockdown() || isRequestingMediaPermission) return;
+        if (leaveGraceTimer) clearTimeout(leaveGraceTimer);
+        leaveGraceTimer = setTimeout(() => {
+          if (document.hidden || !document.hasFocus()) {
+            lockExamImmediatelyOnLeave('Rời khỏi cửa sổ thi sang ứng dụng/trang web khác');
+          }
+        }, 1200);
+      });
+
+      window.addEventListener('focus', () => {
+        if (leaveGraceTimer) {
+          clearTimeout(leaveGraceTimer);
+          leaveGraceTimer = null;
+        }
+      });
+
+      document.addEventListener('fullscreenchange', () => {
+        if (!document.fullscreenElement && isActiveExamLockdown() && !isRequestingMediaPermission) {
+          lockExamImmediatelyOnLeave('Thoát chế độ toàn màn hình khi đang thi');
+        }
+      });
+
+      window.addEventListener('resize', () => {
+        if (!isActiveExamLockdown() || !initialExamViewport || isRequestingMediaPermission) return;
+        const dw = Math.abs(window.innerWidth - initialExamViewport.w);
+        const dh = Math.abs(window.innerHeight - initialExamViewport.h);
+        if (dw > 220 || dh > 220) {
+          lockExamImmediatelyOnLeave('Chia đôi màn hình trình duyệt');
+        }
+      });
+
+      ['contextmenu', 'copy', 'cut', 'paste', 'selectstart', 'dragstart'].forEach((evtName) => {
+        document.addEventListener(evtName, (e) => {
+          if (isActiveExamLockdown() && e.target && e.target.tagName !== 'TEXTAREA') {
+            e.preventDefault();
+          }
+        });
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (!isActiveExamLockdown()) return;
+        const key = String(e.key || '').toLowerCase();
+        const isDevTools = e.key === 'F12' || (e.ctrlKey && e.shiftKey && ['i', 'j', 'c'].includes(key));
+        const isCopyCutPaste = e.ctrlKey && ['c', 'v', 'x', 'a', 'p', 's', 'u'].includes(key);
+        const isSwitchOrScreenshot = e.key === 'PrintScreen' || e.altKey || e.metaKey;
+        if (isDevTools || isCopyCutPaste || isSwitchOrScreenshot) {
+          e.preventDefault();
+          lockExamImmediatelyOnLeave(`Dùng phím tắt bị cấm (${e.key})`);
+        }
+      });
+
+      function startExamSession(subjectId) {
+        const meta = getSubjectMeta(subjectId);
+        const room = state.rooms[subjectId];
+        if (!room || room.status !== 'active') {
+          showToast('Phòng thi này hiện đang khóa hoặc chưa được Giáo viên kích hoạt!', 'warning');
+          return;
+        }
+        const alreadySubmitted = state.submissions.some(
+          (s) =>
+            s.subjectId === subjectId &&
+            s.setCode === room.activeSetCode &&
+            s.studentName.trim().toLowerCase() === state.student.name.trim().toLowerCase() &&
+            s.className.trim().toLowerCase() === state.student.className.trim().toLowerCase()
+        );
+        if (alreadySubmitted) {
+          showToast('Em đã nộp bài cho ca thi này rồi! Phòng thi đã khóa lượt làm lại.', 'warning');
+          return;
+        }
+        const questions = buildSetQuestions(
+          subjectId,
+          room.activeSetCode,
+          room.questionCount || meta.questionCount,
+          Boolean(room.shuffleQuestions),
+          true
+        );
+        state.examSession = {
+          subjectId,
+          subjectName: meta.name,
+          setCode: room.activeSetCode,
+          questions,
+          answers: {},
+          essayAnswer: '',
+          audioUrl: '',
+          audioDuration: 0,
+          secondsLeft: (room.durationMinutes || meta.defaultDuration) * 60,
+          submitted: false,
+          lockedCheating: false,
+          result: null,
+        };
+        initialExamViewport = { w: window.innerWidth, h: window.innerHeight };
+        enterExamFullscreen();
+        startProctorWebcam();
+        if (countdownInterval) clearInterval(countdownInterval);
+        countdownInterval = setInterval(() => {
+          if (!state.examSession || state.examSession.submitted) return;
+          state.examSession.secondsLeft -= 1;
+          const timerEl = document.getElementById('exam-timer-display');
+          if (timerEl) {
+            const m = Math.floor(Math.max(0, state.examSession.secondsLeft) / 60);
+            const s = Math.max(0, state.examSession.secondsLeft) % 60;
+            timerEl.textContent = `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+          }
+          if (state.examSession.secondsLeft <= 0) {
+            submitExamSession('Hết thời gian làm bài quy định');
+          }
+        }, 1000);
+        render();
+      }
+
+      function submitExamSession(reason = 'Nộp bài chủ động') {
+        if (!state.examSession || state.examSession.submitted) return;
+        if (countdownInterval) clearInterval(countdownInterval);
+        stopProctorWebcam();
+        exitExamFullscreen();
+
+        const sess = state.examSession;
+        let correct = 0;
+        sess.questions.forEach((q, idx) => {
+          if (sess.answers[idx] === q.correctIndex) correct += 1;
+        });
+        const total = sess.questions.length || 1;
+        const autoScore = Number(((correct / total) * 10).toFixed(2));
+        const submission = {
+          id: `sub_${Date.now()}`,
+          studentName: state.student.name,
+          className: state.student.className,
+          subjectId: sess.subjectId,
+          subjectName: sess.subjectName,
+          setCode: sess.setCode,
+          correct,
+          total,
+          autoScore,
+          finalScore: null,
+          published: false,
+          lockedCheating: Boolean(sess.lockedCheating),
+          reason,
+          essayAnswer: sess.essayAnswer || '',
+          audioUrl: sess.audioUrl || '',
+          submittedAt: new Date().toLocaleTimeString('vi-VN'),
+        };
+        state.submissions.unshift(submission);
+        if (state.rooms[sess.subjectId]) {
+          state.rooms[sess.subjectId].status = 'locked';
+        }
+        sess.submitted = true;
+        sess.result = submission;
+        saveState(true);
+        render();
+        showToast(
+          sess.lockedCheating
+            ? 'Bài thi đã bị KHÓA NGAY LẬP TỨC do rời màn hình/vi phạm và đã gửi điểm về Giáo viên!'
+            : 'Đã nộp bài thi & khóa phòng thi! Kết quả đã gửi về Giáo viên.',
+          sess.lockedCheating ? 'error' : 'success'
+        );
+      }
+
+      function render() {
+        const app = document.getElementById('app');
+        if (!app) return;
+
+        if (!state.student.loggedIn && !state.teacherAuthenticated) {
+          app.innerHTML = `
+            <div class="min-h-screen flex flex-col justify-between bg-gradient-to-br from-slate-50 via-indigo-50/70 to-emerald-50/60">
+              <header class="w-full px-4 sm:px-8 py-4 flex items-center justify-between bg-white/90 backdrop-blur-md border-b border-slate-200 sticky top-0 z-30">
+                <div class="flex items-center gap-3">
+                  <div class="w-11 h-11 rounded-2xl bg-indigo-600 text-white flex items-center justify-center font-bold text-xl shadow-md">🎓</div>
+                  <div>
+                    <div class="font-display font-bold text-lg sm:text-xl text-slate-900 leading-none">EduExam <span class="text-indigo-600">Studio Pro</span></div>
+                    <div class="text-xs text-slate-500">Ôn tập 200 đề riêng & Phòng thi Chống gian lận tối đa</div>
+                  </div>
+                </div>
+                <button id="btn-open-teacher-auth" type="button" class="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold shadow-md cursor-pointer">
+                  🛡️ Dành cho Giáo viên
+                </button>
+              </header>
+
+              <main class="max-w-5xl w-full mx-auto px-4 py-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+                <div class="lg:col-span-7 space-y-5">
+                  <span class="inline-block px-3.5 py-1.5 rounded-full bg-indigo-100 text-indigo-700 text-xs font-bold">
+                    200 ĐỀ ÔN TẬP RIÊNG • 200 ĐỀ THI CHÍNH THỨC • CHỐNG GIAN LẬN TỐI ĐA
+                  </span>
+                  <h1 class="font-display text-3xl sm:text-4xl font-bold text-slate-900 leading-tight">
+                    Hệ thống Ôn tập Đề cương & Phòng thi Trực tuyến Nghiêm ngặt
+                  </h1>
+                  <p class="text-slate-600 text-sm sm:text-base leading-relaxed">
+                    Kho <strong>200 bộ đề ôn tập (ÔN 001 – ÔN 200)</strong> tách biệt hoàn toàn với <strong>200 bộ đề thi thật (THI 001 – THI 200)</strong>. Đầy đủ phần Đọc hiểu, Thu âm đọc diễn cảm & Viết đoạn văn Ngữ văn.
+                  </p>
+                  <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                    ${SUBJECTS.map((s) => `
+                      <div class="bg-white border border-slate-200 rounded-xl p-3 flex items-center gap-2 shadow-sm">
+                        <span class="text-xl">${s.icon}</span>
+                        <span class="text-xs font-bold text-slate-700">${s.shortName}</span>
+                      </div>
+                    `).join('')}
+                  </div>
+                </div>
+
+                <div class="lg:col-span-5">
+                  <div class="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-xl space-y-4">
+                    <h2 class="font-display text-xl font-bold text-slate-900">Đăng nhập Học sinh</h2>
+                    <div>
+                      <label class="block text-xs font-bold text-slate-700 mb-1">Họ và tên học sinh *</label>
+                      <input id="input-student-name" type="text" placeholder="Ví dụ: Nguyễn Minh Anh" value="${escapeHtml(state.student.name)}" class="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm font-medium outline-none focus:border-indigo-500" />
+                    </div>
+                    <div>
+                      <label class="block text-xs font-bold text-slate-700 mb-1">Lớp học *</label>
+                      <input id="input-student-class" type="text" placeholder="Ví dụ: 6A1" value="${escapeHtml(state.student.className)}" class="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm font-medium outline-none focus:border-indigo-500" />
+                    </div>
+                    <button id="btn-student-login" type="button" class="w-full py-3.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow-lg cursor-pointer">
+                      Vào Hệ Thống Ôn Tập & Thi →
+                    </button>
+                  </div>
+                </div>
+              </main>
+
+              <footer class="py-4 text-center text-xs text-slate-500 border-t border-slate-200 bg-white/70">
+                EduExam Studio Pro • Chống gian lận thông minh (không khóa oan khi bật Cam/Mic)
+              </footer>
+              ${renderTeacherAuthModal()}
+            </div>
+          `;
+          return;
+        }
+
+        if (state.teacherAuthenticated && state.role === 'teacher') {
+          app.innerHTML = renderTeacherDashboard();
+          return;
+        }
+
+        if (state.examSession) {
+          app.innerHTML = renderExamRoom();
+          return;
+        }
+
+        app.innerHTML = renderStudentDashboard();
+      }
+
+      function renderTeacherAuthModal() {
+        if (!state.showTeacherAuthModal) return '';
+        return `
+          <div class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+            <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl space-y-4">
+              <div class="flex items-center gap-3">
+                <div class="w-11 h-11 rounded-2xl bg-slate-900 text-amber-400 flex items-center justify-center text-xl">🛡️</div>
+                <div>
+                  <h3 class="font-display text-lg font-bold text-slate-900">Đăng nhập Giáo viên</h3>
+                  <p class="text-xs text-slate-500">Nhập mã quản trị để mở Bảng điều khiển</p>
+                </div>
+              </div>
+              <div>
+                <input id="input-teacher-pass" type="password" placeholder="Nhập mã quản trị" class="w-full px-4 py-3 rounded-xl border border-slate-300 text-center font-bold tracking-widest text-lg outline-none focus:border-indigo-500" />
+                ${state.teacherAuthError ? `<p class="text-xs text-rose-600 font-semibold mt-1.5">${escapeHtml(state.teacherAuthError)}</p>` : ''}
+              </div>
+              <div class="flex gap-2">
+                <button id="btn-cancel-teacher-auth" type="button" class="flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs cursor-pointer">Hủy</button>
+                <button id="btn-confirm-teacher-auth" type="button" class="flex-1 py-2.5 rounded-xl bg-slate-900 hover:bg-indigo-700 text-white font-bold text-xs cursor-pointer">Xác nhận</button>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      function renderStudentDashboard() {
+        const subMeta = getSubjectMeta(state.selectedSubject);
+        const guide = state.studyGuides[state.selectedSubject] || { title: '', content: '', fileName: '', fileDataUrl: '' };
+        const reviewQuestions = buildSetQuestions(state.selectedSubject, state.reviewSetCode, 10, false, false);
+        const mySubs = state.submissions.filter(
+          (s) => s.studentName.trim().toLowerCase() === state.student.name.trim().toLowerCase()
+        );
+
+        return `
+          <div class="min-h-screen flex flex-col">
+            <header class="sticky top-0 z-30 bg-white border-b border-slate-200 px-4 py-3">
+              <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
+                <div class="flex items-center gap-2.5">
+                  <span class="text-2xl">🎓</span>
+                  <div>
+                    <div class="font-display font-bold text-base text-slate-900">EduExam Studio Pro</div>
+                    <div class="text-xs text-slate-500">Thí sinh: <strong>${escapeHtml(state.student.name)}</strong> • Lớp <strong>${escapeHtml(state.student.className)}</strong></div>
+                  </div>
+                </div>
+
+                <div class="flex items-center gap-1.5 bg-slate-100 p-1 rounded-xl">
+                  <button data-nav-tab="review" type="button" class="px-3.5 py-2 rounded-lg text-xs font-bold cursor-pointer ${state.activeTab === 'review' ? 'bg-white text-emerald-700 shadow-sm' : 'text-slate-600'}">
+                    📚 Ôn tập 200 Đề & Đề cương
+                  </button>
+                  <button data-nav-tab="exam" type="button" class="px-3.5 py-2 rounded-lg text-xs font-bold cursor-pointer ${state.activeTab === 'exam' ? 'bg-white text-indigo-700 shadow-sm' : 'text-slate-600'}">
+                    🛡️ Phòng thi Chính thức
+                  </button>
+                  <button data-nav-tab="scores" type="button" class="px-3.5 py-2 rounded-lg text-xs font-bold cursor-pointer ${state.activeTab === 'scores' ? 'bg-white text-amber-700 shadow-sm' : 'text-slate-600'}">
+                    🏆 Điểm thi (${mySubs.length})
+                  </button>
+                </div>
+
+                <div class="flex items-center gap-2">
+                  <button id="btn-open-teacher-auth" type="button" class="px-3 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold cursor-pointer">🛡️ Giáo viên</button>
+                  <button id="btn-student-logout" type="button" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-rose-50 text-slate-600 hover:text-rose-600 text-xs font-bold cursor-pointer">Đăng xuất</button>
+                </div>
+              </div>
+            </header>
+
+            <main class="flex-1 max-w-7xl w-full mx-auto px-4 py-6 space-y-6">
+              <!-- Lịch thi chính thức -->
+              ${state.examSchedules.length > 0 ? `
+                <div class="bg-indigo-50/80 border border-indigo-200 rounded-2xl p-4 space-y-2">
+                  <div class="text-xs font-bold text-indigo-800 uppercase">📅 Lịch thi chính thức Giáo viên công bố</div>
+                  <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+                    ${state.examSchedules.map((sch) => {
+                      const m = getSubjectMeta(sch.subjectId);
+                      return `
+                        <div class="bg-white rounded-xl p-3 border border-indigo-100 text-xs flex items-start justify-between gap-2">
+                          <div>
+                            <div class="font-bold text-slate-900">${m.icon} ${m.name} — ${escapeHtml(sch.date)} lúc ${escapeHtml(sch.time)}</div>
+                            <div class="text-slate-600 mt-0.5">${escapeHtml(sch.roomName)} • ${escapeHtml(sch.note)}</div>
+                          </div>
+                        </div>
+                      `;
+                    }).join('')}
+                  </div>
+                </div>
+              ` : ''}
+
+              ${state.activeTab === 'review' ? `
+                <div class="space-y-5">
+                  <div class="flex gap-2 overflow-x-auto pb-1">
+                    ${SUBJECTS.map((s) => `
+                      <button data-select-subject="${s.id}" type="button" class="px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap border cursor-pointer ${state.selectedSubject === s.id ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-700 border-slate-200'}">
+                        ${s.icon} ${s.name}
+                      </button>
+                    `).join('')}
+                  </div>
+
+                  <!-- Đề cương của Giáo viên -->
+                  <div class="bg-white rounded-3xl p-5 border border-emerald-200 shadow-sm space-y-2">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                      <h3 class="font-display font-bold text-base text-emerald-900">📄 ${escapeHtml(guide.title || `Đề cương ôn tập ${subMeta.name}`)}</h3>
+                      ${guide.fileDataUrl ? `<a href="${guide.fileDataUrl}" download="${escapeHtml(guide.fileName || 'de-cuong.txt')}" class="px-3 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-bold">⬇️ Tải tệp đề cương (${escapeHtml(guide.fileName)})</a>` : ''}
+                    </div>
+                    <p class="text-xs sm:text-sm text-slate-700 whitespace-pre-line leading-relaxed bg-emerald-50/50 p-3.5 rounded-2xl border border-emerald-100">
+                      ${escapeHtml(guide.content || 'Giáo viên đang cập nhật đề cương cho môn này.')}
+                    </p>
+                  </div>
+
+                  <!-- Chọn bộ đề ôn tập 1 - 200 -->
+                  <div class="bg-white rounded-3xl p-5 border border-slate-200 shadow-sm flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <h3 class="font-display font-bold text-base text-slate-900">Kho 200 Bộ Đề Ôn Tập Riêng (${subMeta.name})</h3>
+                      <p class="text-xs text-slate-500">Bộ đề ôn tập tách biệt hoàn toàn với 200 đề thi chính thức</p>
+                    </div>
+                    <div class="flex items-center gap-2">
+                      <label class="text-xs font-bold text-slate-700">Chọn mã đề ôn:</label>
+                      <select id="select-review-set" class="px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold bg-slate-50">
+                        ${Array.from({ length: 200 }, (_, i) => {
+                          const code = `ÔN ${String(i + 1).padStart(3, '0')}`;
+                          return `<option value="${code}" ${state.reviewSetCode === code ? 'selected' : ''}>${code}</option>`;
+                        }).join('')}
+                      </select>
+                    </div>
+                  </div>
+
+                  ${state.selectedSubject === 'van6' ? `
+                    <div class="bg-white rounded-3xl p-5 border border-rose-200 shadow-sm space-y-4">
+                      <h3 class="font-display font-bold text-base text-rose-900">🎙️ Phần 1 & Phần 3 Ôn tập Ngữ văn: Đọc diễn cảm & Viết đoạn văn</h3>
+                      <div class="p-3.5 rounded-2xl bg-rose-50/60 border border-rose-100 text-xs sm:text-sm text-slate-800 leading-relaxed">
+                        ${escapeHtml(state.reviewVanPassage)}
+                      </div>
+                      <div class="flex flex-wrap items-center gap-3">
+                        <button id="btn-toggle-review-rec" type="button" class="px-4 py-2.5 rounded-xl ${isRecordingAudio ? 'bg-rose-600 text-white animate-pulse' : 'bg-slate-900 text-white'} text-xs font-bold cursor-pointer">
+                          ${isRecordingAudio ? '⏹️ Dừng thu âm đọc bài' : '🎙️ Thu âm luyện đọc đoạn văn'}
+                        </button>
+                        ${state.reviewVanAudioUrl ? `<audio controls src="${state.reviewVanAudioUrl}" class="h-9"></audio>` : ''}
+                      </div>
+                      <div class="space-y-2 pt-2 border-t border-slate-100">
+                        <div class="text-xs font-bold text-slate-800">${escapeHtml(state.reviewVanWritingPrompt)}</div>
+                        <textarea id="textarea-review-van-writing" rows="4" placeholder="Nhập đoạn văn luyện viết của em tại đây..." class="w-full p-3.5 rounded-2xl border border-slate-300 text-xs sm:text-sm outline-none focus:border-indigo-500">${escapeHtml(state.reviewVanWritingText)}</textarea>
+                      </div>
+                    </div>
+                  ` : ''}
+
+                  <div class="space-y-3">
+                    ${reviewQuestions.map((q, idx) => {
+                      const chosen = state.reviewAnswers[idx];
+                      const answered = chosen !== undefined;
+                      return `
+                        <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-3">
+                          <div class="font-bold text-sm text-slate-900"><span class="text-indigo-600">Câu ${idx + 1} (${escapeHtml(state.reviewSetCode)}):</span> ${escapeHtml(q.question)}</div>
+                          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                            ${q.options.map((opt, oIdx) => {
+                              let cls = 'border-slate-200 bg-slate-50 text-slate-700';
+                              if (answered) {
+                                if (oIdx === q.correctIndex) cls = 'border-emerald-500 bg-emerald-50 text-emerald-900 font-bold';
+                                else if (oIdx === chosen) cls = 'border-rose-500 bg-rose-50 text-rose-900';
+                              }
+                              return `
+                                <button data-rev-q="${idx}" data-rev-opt="${oIdx}" type="button" class="p-3 rounded-xl border-2 text-left text-xs cursor-pointer ${cls}">
+                                  <strong>${['A', 'B', 'C', 'D'][oIdx]}.</strong> ${escapeHtml(opt)}
+                                </button>
+                              `;
+                            }).join('')}
+                          </div>
+                          ${answered ? `<div class="text-xs text-slate-600 bg-indigo-50/70 p-2.5 rounded-xl"><strong>Giải thích:</strong> ${escapeHtml(q.explanation)}</div>` : ''}
+                        </div>
+                      `;
+                    }).join('')}
+                  </div>
+                </div>
+              ` : ''}
+
+              ${state.activeTab === 'exam' ? `
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                  ${SUBJECTS.map((s) => {
+                    const room = state.rooms[s.id];
+                    const isOpen = room && room.status === 'active';
+                    const done = mySubs.find((sub) => sub.subjectId === s.id && sub.setCode === room.activeSetCode);
+                    return `
+                      <div class="bg-white rounded-3xl p-5 border-2 ${isOpen ? 'border-emerald-400' : 'border-slate-200'} shadow-sm flex flex-col justify-between gap-4">
+                        <div class="space-y-2">
+                          <div class="flex items-center justify-between">
+                            <span class="text-2xl">${s.icon}</span>
+                            <span class="px-2.5 py-1 rounded-full text-[11px] font-bold ${isOpen ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-600'}">
+                              ${isOpen ? '🟢 ĐANG MỞ THI' : '🔒 ĐÃ KHÓA'}
+                            </span>
+                          </div>
+                          <h3 class="font-display font-bold text-lg text-slate-900">${s.name}</h3>
+                          <div class="text-xs text-slate-500">
+                            Mã đề thi: <strong class="text-indigo-700">${escapeHtml(room.activeSetCode)}</strong> • Thời lượng: <strong>${room.durationMinutes} phút</strong>
+                          </div>
+                          ${done ? `<div class="p-2.5 rounded-xl bg-indigo-50 text-xs text-indigo-900 font-semibold">Đã nộp bài (${done.published ? `${done.finalScore} điểm` : 'Chờ GV công bố điểm'})</div>` : ''}
+                        </div>
+                        <button data-start-exam="${s.id}" type="button" ${!isOpen || done ? 'disabled' : ''} class="w-full py-3 rounded-xl text-xs font-bold ${isOpen && !done ? 'bg-indigo-600 hover:bg-indigo-700 text-white cursor-pointer shadow-md' : 'bg-slate-100 text-slate-400 cursor-not-allowed'}">
+                          ${done ? '🔒 Đã hoàn thành & Khóa lượt thi' : isOpen ? '🛡️ Vào phòng thi Chống gian lận' : '🔒 Chờ Giáo viên kích hoạt'}
+                        </button>
+                      </div>
+                    `;
+                  }).join('')}
+                </div>
+              ` : ''}
+
+              ${state.activeTab === 'scores' ? `
+                <div class="bg-white rounded-3xl p-6 border border-slate-200 shadow-sm space-y-4">
+                  <h2 class="font-display text-xl font-bold text-slate-900">Kết quả Thi của ${escapeHtml(state.student.name)}</h2>
+                  ${mySubs.length === 0 ? `<p class="text-xs text-slate-500">Em chưa nộp bài thi nào.</p>` : `
+                    <div class="space-y-2.5">
+                      ${mySubs.map((sub) => `
+                        <div class="p-4 rounded-2xl border border-slate-200 flex flex-wrap items-center justify-between gap-3">
+                          <div>
+                            <div class="font-bold text-sm text-slate-900">${escapeHtml(sub.subjectName)} — Đề ${escapeHtml(sub.setCode)}</div>
+                            <div class="text-xs text-slate-500">Nộp lúc ${escapeHtml(sub.submittedAt)} • ${escapeHtml(sub.reason)}</div>
+                          </div>
+                          <div class="text-right">
+                            ${sub.published
+                              ? `<span class="px-3 py-1.5 rounded-xl bg-emerald-100 text-emerald-800 font-extrabold text-sm">Điểm chính thức: ${sub.finalScore}/10</span>`
+                              : `<span class="px-3 py-1.5 rounded-xl bg-amber-100 text-amber-800 font-bold text-xs">Đã gửi bài • Chờ Giáo viên công bố</span>`
+                            }
+                          </div>
+                        </div>
+                      `).join('')}
+                    </div>
+                  `}
+                </div>
+              ` : ''}
+            </main>
+            ${renderTeacherAuthModal()}
+          </div>
+        `;
+      }
+
+      function renderExamRoom() {
+        const sess = state.examSession;
+        if (sess.submitted) {
+          return `
+            <div class="min-h-screen flex items-center justify-center p-4 bg-slate-100">
+              <div class="bg-white rounded-3xl max-w-lg w-full p-8 border border-slate-200 shadow-xl text-center space-y-4">
+                <div class="text-4xl">${sess.lockedCheating ? '🚨' : '✅'}</div>
+                <h2 class="font-display text-2xl font-bold ${sess.lockedCheating ? 'text-rose-700' : 'text-slate-900'}">
+                  ${sess.lockedCheating ? 'Bài thi đã bị KHÓA NGAY LẬP TỨC!' : 'Đã nộp bài & Khóa phòng thi!'}
+                </h2>
+                <p class="text-xs sm:text-sm text-slate-600">${escapeHtml(sess.result?.reason || '')}</p>
+                <p class="text-xs text-slate-500">Bài làm và điểm tự động đã được gửi ngay về Bảng chấm điểm của Giáo viên. Phòng thi đã khóa lượt làm lại.</p>
+                <button id="btn-exit-submitted-exam" type="button" class="px-6 py-3 rounded-xl bg-indigo-600 text-white text-xs font-bold cursor-pointer">
+                  Quay về Màn hình Chính
+                </button>
+              </div>
+            </div>
+          `;
+        }
+
+        const m = Math.floor(Math.max(0, sess.secondsLeft) / 60);
+        const s = Math.max(0, sess.secondsLeft) % 60;
+
+        return `
+          <div class="min-h-screen bg-slate-900 text-white flex flex-col select-none">
+            <header class="sticky top-0 z-30 bg-slate-950 border-b border-slate-800 px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <div class="text-xs text-rose-400 font-bold">🛡️ CHẾ ĐỘ THI NGHIÊM NGẶT — RỜI MÀN HÌNH SẼ KHÓA BÀI NGAY LẬP TỨC</div>
+                <div class="font-display font-bold text-base">${escapeHtml(sess.subjectName)} • Mã đề ${escapeHtml(sess.setCode)} • ${escapeHtml(state.student.name)}</div>
+              </div>
+              <div class="flex items-center gap-3">
+                <video id="proctor-webcam-video" autoplay muted playsinline class="w-16 h-12 rounded-lg bg-slate-800 object-cover border border-emerald-500"></video>
+                <div id="exam-timer-display" class="px-4 py-2 rounded-xl bg-rose-600 font-mono font-extrabold text-lg">
+                  ${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}
+                </div>
+                <button id="btn-submit-exam-now" type="button" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold cursor-pointer">
+                  Nộp bài thi
+                </button>
+              </div>
+            </header>
+
+            <main class="max-w-4xl w-full mx-auto px-4 py-6 space-y-5">
+              ${sess.subjectId === 'van6' ? `
+                <div class="bg-slate-800 rounded-3xl p-5 border border-slate-700 space-y-4">
+                  <h3 class="font-display font-bold text-base text-amber-300">Phần 1: Đọc văn bản ngữ liệu & Thu âm đọc diễn cảm</h3>
+                  <div class="p-4 rounded-2xl bg-slate-900 text-xs sm:text-sm text-slate-200 leading-relaxed">
+                    ${escapeHtml(state.readingPrompts.van6 || '')}
+                  </div>
+                  <div class="flex flex-wrap items-center gap-3">
+                    <button id="btn-toggle-exam-rec" type="button" class="px-4 py-2.5 rounded-xl ${isRecordingAudio ? 'bg-rose-600 animate-pulse' : 'bg-indigo-600'} text-white text-xs font-bold cursor-pointer">
+                      ${isRecordingAudio ? '⏹️ Dừng thu âm bài đọc' : '🎙️ Bật Micro thu âm đọc bài'}
+                    </button>
+                    ${sess.audioUrl ? `<audio controls src="${sess.audioUrl}" class="h-9"></audio>` : ''}
+                  </div>
+                </div>
+              ` : ''}
+
+              <div class="space-y-4">
+                ${sess.questions.map((q, idx) => `
+                  <div class="bg-slate-800 rounded-2xl p-5 border border-slate-700 space-y-3">
+                    <div class="font-bold text-sm text-white"><span class="text-indigo-400">Câu ${idx + 1}:</span> ${escapeHtml(q.question)}</div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                      ${q.options.map((opt, oIdx) => {
+                        const chosen = sess.answers[idx] === oIdx;
+                        return `
+                          <button data-exam-q="${idx}" data-exam-opt="${oIdx}" type="button" class="p-3 rounded-xl border text-left text-xs cursor-pointer ${chosen ? 'border-emerald-400 bg-emerald-950/70 text-emerald-200 font-bold' : 'border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-850'}">
+                            <strong>${['A', 'B', 'C', 'D'][oIdx]}.</strong> ${escapeHtml(opt)}
+                          </button>
+                        `;
+                      }).join('')}
+                    </div>
+                  </div>
+                `).join('')}
+              </div>
+
+              ${sess.subjectId === 'van6' ? `
+                <div class="bg-slate-800 rounded-3xl p-5 border border-slate-700 space-y-3">
+                  <h3 class="font-display font-bold text-base text-amber-300">Phần 3: Viết đoạn văn ngắn</h3>
+                  <div class="text-xs text-slate-300">${escapeHtml(state.writingPrompts.van6 || '')}</div>
+                  <textarea id="textarea-exam-van-writing" rows="5" placeholder="Viết đoạn văn của em vào đây..." class="w-full p-3.5 rounded-2xl bg-slate-900 border border-slate-700 text-white text-xs sm:text-sm outline-none focus:border-indigo-400">${escapeHtml(sess.essayAnswer)}</textarea>
+                </div>
+              ` : ''}
+            </main>
+          </div>
+        `;
+      }
+
+      function renderTeacherDashboard() {
+        const subMeta = getSubjectMeta(state.selectedSubject);
+        const room = state.rooms[state.selectedSubject];
+        const guide = state.studyGuides[state.selectedSubject] || { title: '', content: '', fileName: '' };
+
+        return `
+          <div class="min-h-screen bg-slate-50 flex flex-col">
+            <header class="bg-slate-900 text-white px-4 py-4 sticky top-0 z-30">
+              <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <div class="font-display font-bold text-lg">🛡️ Bảng Điều Khiển Giáo Viên</div>
+                  <div class="text-xs text-slate-400">Quản lý Phòng thi, Đề cương, Chấm điểm & Trợ lý AI</div>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                  <a href="https://gemini.google.com/" target="_blank" rel="noreferrer" class="px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold">✨ Mở Gemini</a>
+                  <a href="https://chatgpt.com/" target="_blank" rel="noreferrer" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold">🤖 Mở ChatGPT</a>
+                  <button id="btn-teacher-logout" type="button" class="px-3.5 py-2 rounded-xl bg-slate-700 hover:bg-rose-600 text-white text-xs font-bold cursor-pointer">Thoát Giáo viên</button>
+                </div>
+              </div>
+            </header>
+
+            <main class="max-w-7xl w-full mx-auto px-4 py-6 space-y-6">
+              <div class="flex flex-wrap gap-2">
+                ${[
+                  { id: 'rooms', label: '1. Phòng thi & 200 Bộ đề' },
+                  { id: 'schedule', label: '2. Lịch thi & Đề cương riêng' },
+                  { id: 'grading', label: `3. Chấm & Công bố điểm (${state.submissions.length})` },
+                ].map((t) => `
+                  <button data-teacher-tab="${t.id}" type="button" class="px-4 py-2.5 rounded-xl text-xs font-bold cursor-pointer ${state.teacherTab === t.id ? 'bg-slate-900 text-amber-400 shadow-md' : 'bg-white border border-slate-200 text-slate-700'}">
+                    ${t.label}
+                  </button>
+                `).join('')}
+              </div>
+
+              ${state.teacherTab === 'rooms' ? `
+                <div class="bg-white rounded-3xl p-6 border border-slate-200 shadow-sm space-y-5">
+                  <div class="flex flex-wrap gap-2">
+                    ${SUBJECTS.map((s) => `
+                      <button data-select-subject="${s.id}" type="button" class="px-3 py-2 rounded-xl text-xs font-bold border cursor-pointer ${state.selectedSubject === s.id ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-slate-50 text-slate-700 border-slate-200'}">
+                        ${s.icon} ${s.name}
+                      </button>
+                    `).join('')}
+                  </div>
+
+                  <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div>
+                      <label class="block text-xs font-bold text-slate-700 mb-1">Chọn Bộ đề Thi (THI 001 - THI 200)</label>
+                      <select id="select-teacher-exam-set" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-xs font-bold">
+                        ${Array.from({ length: 200 }, (_, i) => {
+                          const code = `THI ${String(i + 1).padStart(3, '0')}`;
+                          return `<option value="${code}" ${room.activeSetCode === code ? 'selected' : ''}>${code}</option>`;
+                        }).join('')}
+                      </select>
+                    </div>
+                    <div>
+                      <label class="block text-xs font-bold text-slate-700 mb-1">Thời gian thi (phút)</label>
+                      <input id="input-room-duration" type="number" min="5" max="120" value="${room.durationMinutes}" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-xs font-bold" />
+                    </div>
+                    <div class="flex items-center gap-2 pt-5">
+                      <input id="checkbox-room-shuffle" type="checkbox" ${room.shuffleQuestions ? 'checked' : ''} class="w-4 h-4 accent-indigo-600" />
+                      <label for="checkbox-room-shuffle" class="text-xs font-bold text-slate-700">Xáo đề & đáp án khi phát đề</label>
+                    </div>
+                  </div>
+
+                  <div class="flex flex-wrap gap-3 pt-2">
+                    <button id="btn-activate-room" type="button" class="px-5 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer shadow-sm">
+                      🟢 Kích hoạt Phòng thi ${subMeta.name} (${room.activeSetCode})
+                    </button>
+                    <button id="btn-lock-room" type="button" class="px-5 py-3 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold cursor-pointer shadow-sm">
+                      🔒 Khóa Phòng thi ngay lập tức
+                    </button>
+                  </div>
+                </div>
+              ` : ''}
+
+              ${state.teacherTab === 'schedule' ? `
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                  <div class="bg-white rounded-3xl p-6 border border-slate-200 shadow-sm space-y-4">
+                    <h3 class="font-display font-bold text-lg text-slate-900">📅 Công bố Lịch thi mới</h3>
+                    <select id="select-sch-subject" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-xs font-bold">
+                      ${SUBJECTS.map((s) => `<option value="${s.id}">${s.name}</option>`).join('')}
+                    </select>
+                    <div class="grid grid-cols-2 gap-2">
+                      <input id="input-sch-date" type="date" value="2026-12-15" class="px-3 py-2.5 rounded-xl border border-slate-300 text-xs font-bold" />
+                      <input id="input-sch-time" type="time" value="07:30" class="px-3 py-2.5 rounded-xl border border-slate-300 text-xs font-bold" />
+                    </div>
+                    <input id="input-sch-room" type="text" placeholder="Tên phòng thi" value="Phòng thi trực tuyến 01" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-xs" />
+                    <input id="input-sch-note" type="text" placeholder="Ghi chú dặn dò học sinh" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-xs" />
+                    <button id="btn-add-schedule" type="button" class="w-full py-3 rounded-xl bg-indigo-600 text-white text-xs font-bold cursor-pointer">Đăng Lịch thi lên trang Học sinh</button>
+                  </div>
+
+                  <div class="bg-white rounded-3xl p-6 border border-slate-200 shadow-sm space-y-4">
+                    <h3 class="font-display font-bold text-lg text-slate-900">📄 Tải Đề cương riêng (${subMeta.name})</h3>
+                    <input id="input-guide-title" type="text" value="${escapeHtml(guide.title || `Đề cương ${subMeta.name}`)}" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-xs font-bold" />
+                    <textarea id="textarea-guide-content" rows="4" placeholder="Nhập nội dung tóm tắt đề cương ôn tập..." class="w-full p-3 rounded-xl border border-slate-300 text-xs">${escapeHtml(guide.content || '')}</textarea>
+                    <input id="input-guide-file" type="file" class="text-xs" />
+                    <button id="btn-save-guide" type="button" class="w-full py-3 rounded-xl bg-emerald-600 text-white text-xs font-bold cursor-pointer">Lưu & Công bố Đề cương</button>
+                  </div>
+                </div>
+              ` : ''}
+
+              ${state.teacherTab === 'grading' ? `
+                <div class="bg-white rounded-3xl p-6 border border-slate-200 shadow-sm space-y-4">
+                  <div class="flex flex-wrap items-center justify-between gap-3">
+                    <h3 class="font-display font-bold text-lg text-slate-900">Danh sách Bài thi đã nộp & Bài đọc/viết Ngữ văn</h3>
+                    <div class="flex gap-2">
+                      <button id="btn-clear-published-subs" type="button" class="px-3.5 py-2 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 text-xs font-bold cursor-pointer">
+                        🧹 Xóa tất cả bài đã công bố
+                      </button>
+                      <button id="btn-export-csv" type="button" class="px-3.5 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold cursor-pointer">
+                        ⬇️ Xuất CSV
+                      </button>
+                    </div>
+                  </div>
+
+                  ${state.submissions.length === 0 ? `<p class="text-xs text-slate-500">Chưa có bài nộp nào.</p>` : `
+                    <div class="space-y-3">
+                      ${state.submissions.map((sub) => `
+                        <div class="p-4 rounded-2xl border ${sub.lockedCheating ? 'border-rose-300 bg-rose-50/40' : 'border-slate-200'} space-y-2.5">
+                          <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div>
+                              <span class="font-bold text-sm text-slate-900">${escapeHtml(sub.studentName)} (${escapeHtml(sub.className)})</span>
+                              <span class="text-xs text-slate-500 ml-2">${escapeHtml(sub.subjectName)} • ${escapeHtml(sub.setCode)} • ${escapeHtml(sub.submittedAt)}</span>
+                              <div class="text-xs ${sub.lockedCheating ? 'text-rose-600 font-bold' : 'text-slate-600'}">Trạng thái: ${escapeHtml(sub.reason)} • Trắc nghiệm: ${sub.correct}/${sub.total} (${sub.autoScore}đ)</div>
+                            </div>
+                            <div class="flex flex-wrap items-center gap-2">
+                              <input data-score-input="${sub.id}" type="number" step="0.1" min="0" max="10" value="${sub.finalScore !== null ? sub.finalScore : sub.autoScore}" class="w-20 px-2.5 py-1.5 rounded-xl border border-slate-300 text-xs font-bold text-center" />
+                              <button data-publish-sub="${sub.id}" type="button" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold cursor-pointer">
+                                ${sub.published ? '✅ Đã công bố' : '📢 Công bố điểm'}
+                              </button>
+                              <button data-delete-sub="${sub.id}" type="button" class="px-3 py-1.5 rounded-xl bg-rose-100 hover:bg-rose-200 text-rose-700 text-xs font-bold cursor-pointer">
+                                🗑️ Xóa bài
+                              </button>
+                            </div>
+                          </div>
+                          ${sub.audioUrl ? `<div class="flex items-center gap-2 text-xs text-slate-700"><span>🎙️ Bài đọc thu âm:</span><audio controls src="${sub.audioUrl}" class="h-8"></audio></div>` : ''}
+                          ${sub.essayAnswer ? `<div class="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-800 whitespace-pre-line"><strong>📝 Bài viết đoạn văn:</strong> ${escapeHtml(sub.essayAnswer)}</div>` : ''}
+                        </div>
+                      `).join('')}
+                    </div>
+                  `}
+                </div>
+              ` : ''}
+            </main>
+          </div>
+        `;
+      }
+
+      document.addEventListener('click', async (e) => {
+        const btn = e.target.closest('button');
+        if (!btn) return;
+
+        if (btn.id === 'btn-open-teacher-auth') {
+          state.showTeacherAuthModal = true;
+          state.teacherAuthError = '';
+          render();
+          return;
+        }
+
+        if (btn.id === 'btn-cancel-teacher-auth') {
+          state.showTeacherAuthModal = false;
+          state.teacherAuthError = '';
+          render();
+          return;
+        }
+
+        if (btn.id === 'btn-confirm-teacher-auth') {
+          const val = document.getElementById('input-teacher-pass')?.value || '';
+          if (val === state.teacherPassword || val === '1234') {
+            state.teacherAuthenticated = true;
+            state.role = 'teacher';
+            state.showTeacherAuthModal = false;
+            state.teacherAuthError = '';
+            render();
+            showToast('Đăng nhập quyền Giáo viên thành công!', 'success');
+          } else {
+            state.teacherAuthError = 'Mã quản trị không chính xác!';
+            render();
+          }
+          return;
+        }
+
+        if (btn.id === 'btn-teacher-logout') {
+          state.teacherAuthenticated = false;
+          state.role = 'student';
+          render();
+          return;
+        }
+
+        if (btn.id === 'btn-student-login') {
+          const name = (document.getElementById('input-student-name')?.value || '').trim();
+          const className = (document.getElementById('input-student-class')?.value || '6A1').trim();
+          if (!name) {
+            showToast('Vui lòng nhập Họ và tên học sinh!', 'error');
+            return;
+          }
+          state.student = { name, className, loggedIn: true };
+          render();
+          return;
+        }
+
+        if (btn.id === 'btn-student-logout') {
+          state.student.loggedIn = false;
+          render();
+          return;
+        }
+
+        if (btn.dataset.navTab) {
+          state.activeTab = btn.dataset.navTab;
+          render();
+          return;
+        }
+
+        if (btn.dataset.teacherTab) {
+          state.teacherTab = btn.dataset.teacherTab;
+          render();
+          return;
+        }
+
+        if (btn.dataset.selectSubject) {
+          state.selectedSubject = btn.dataset.selectSubject;
+          state.reviewAnswers = {};
+          render();
+          return;
+        }
+
+        if (btn.dataset.revQ !== undefined) {
+          const qIdx = Number(btn.dataset.revQ);
+          const oIdx = Number(btn.dataset.revOpt);
+          state.reviewAnswers[qIdx] = oIdx;
+          render();
+          return;
+        }
+
+        if (btn.dataset.startExam) {
+          startExamSession(btn.dataset.startExam);
+          return;
+        }
+
+        if (btn.dataset.examQ !== undefined && state.examSession) {
+          const qIdx = Number(btn.dataset.examQ);
+          const oIdx = Number(btn.dataset.examOpt);
+          state.examSession.answers[qIdx] = oIdx;
+          render();
+          return;
+        }
+
+        if (btn.id === 'btn-submit-exam-now') {
+          submitExamSession('Nộp bài chủ động');
+          return;
+        }
+
+        if (btn.id === 'btn-exit-submitted-exam') {
+          state.examSession = null;
+          state.activeTab = 'scores';
+          render();
+          return;
+        }
+
+        if (btn.id === 'btn-toggle-review-rec' || btn.id === 'btn-toggle-exam-rec') {
+          const isExamMode = btn.id === 'btn-toggle-exam-rec';
+          if (!isRecordingAudio) {
+            try {
+              isRequestingMediaPermission = true;
+              const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+              audioChunks = [];
+              mediaRecorder = new MediaRecorder(stream);
+              mediaRecorder.ondataavailable = (ev) => {
+                if (ev.data.size > 0) audioChunks.push(ev.data);
+              };
+              mediaRecorder.onstop = () => {
+                const blob = new Blob(audioChunks, { type: 'audio/webm' });
+                const reader = new FileReader();
+                reader.onloadend = () => {
+                  if (isExamMode && state.examSession) {
+                    state.examSession.audioUrl = reader.result;
+                  } else {
+                    state.reviewVanAudioUrl = reader.result;
+                  }
+                  render();
+                };
+                reader.readAsDataURL(blob);
+                stream.getTracks().forEach((t) => t.stop());
+              };
+              mediaRecorder.start();
+              isRecordingAudio = true;
+              setTimeout(() => { isRequestingMediaPermission = false; }, 800);
+              render();
+            } catch (err) {
+              isRequestingMediaPermission = false;
+              showToast('Không truy cập được micro thiết bị.', 'error');
+            }
+          } else {
+            if (mediaRecorder) mediaRecorder.stop();
+            isRecordingAudio = false;
+            render();
+          }
+          return;
+        }
+
+        if (btn.id === 'btn-activate-room') {
+          const setCode = document.getElementById('select-teacher-exam-set')?.value || 'THI 001';
+          const duration = Number(document.getElementById('input-room-duration')?.value || 30);
+          const shuffle = Boolean(document.getElementById('checkbox-room-shuffle')?.checked);
+          state.rooms[state.selectedSubject] = {
+            ...state.rooms[state.selectedSubject],
+            status: 'active',
+            activeSetCode: setCode,
+            durationMinutes: duration,
+            shuffleQuestions: shuffle,
+            activatedAt: Date.now(),
+          };
+          saveState(true);
+          render();
+          showToast(`Đã kích hoạt phòng thi ${getSubjectMeta(state.selectedSubject).name} (${setCode})!`, 'success');
+          return;
+        }
+
+        if (btn.id === 'btn-lock-room') {
+          state.rooms[state.selectedSubject].status = 'locked';
+          saveState(true);
+          render();
+          showToast('Đã khóa phòng thi!', 'warning');
+          return;
+        }
+
+        if (btn.id === 'btn-add-schedule') {
+          const subjectId = document.getElementById('select-sch-subject')?.value || 'toan6';
+          const date = document.getElementById('input-sch-date')?.value || '';
+          const time = document.getElementById('input-sch-time')?.value || '';
+          const roomName = document.getElementById('input-sch-room')?.value || '';
+          const note = document.getElementById('input-sch-note')?.value || '';
+          state.examSchedules.unshift({ id: `sch_${Date.now()}`, subjectId, date, time, roomName, note });
+          saveState(true);
+          render();
+          showToast('Đã công bố lịch thi mới!', 'success');
+          return;
+        }
+
+        if (btn.id === 'btn-save-guide') {
+          const title = document.getElementById('input-guide-title')?.value || '';
+          const content = document.getElementById('textarea-guide-content')?.value || '';
+          const fileInput = document.getElementById('input-guide-file');
+          const file = fileInput?.files?.[0];
+          if (file) {
+            const reader = new FileReader();
+            reader.onload = () => {
+              state.studyGuides[state.selectedSubject] = {
+                title,
+                content,
+                fileName: file.name,
+                fileDataUrl: reader.result,
+                updatedAt: new Date().toLocaleTimeString('vi-VN'),
+              };
+              saveState(true);
+              render();
+              showToast('Đã lưu và đính kèm tệp đề cương!', 'success');
+            };
+            reader.readAsDataURL(file);
+          } else {
+            state.studyGuides[state.selectedSubject] = {
+              ...(state.studyGuides[state.selectedSubject] || {}),
+              title,
+              content,
+              updatedAt: new Date().toLocaleTimeString('vi-VN'),
+            };
+            saveState(true);
+            render();
+            showToast('Đã cập nhật đề cương!', 'success');
+          }
+          return;
+        }
+
+        if (btn.dataset.publishSub) {
+          const subId = btn.dataset.publishSub;
+          const scoreInput = document.querySelector(`input[data-score-input="${subId}"]`);
+          const val = scoreInput ? Number(scoreInput.value) : null;
+          state.submissions = state.submissions.map((s) =>
+            s.id === subId
+              ? { ...s, finalScore: val !== null && !Number.isNaN(val) ? val : s.autoScore, published: true }
+              : s
+          );
+          saveState(true);
+          render();
+          showToast('Đã công bố điểm tới học sinh!', 'success');
+          return;
+        }
+
+        if (btn.dataset.deleteSub) {
+          const subId = btn.dataset.deleteSub;
+          state.submissions = state.submissions.filter((s) => s.id !== subId);
+          saveState(true);
+          render();
+          showToast('Đã xóa bài khỏi danh sách chấm!', 'info');
+          return;
+        }
+
+        if (btn.id === 'btn-clear-published-subs') {
+          state.submissions = state.submissions.filter((s) => !s.published);
+          saveState(true);
+          render();
+          showToast('Đã xóa toàn bộ các bài đã công bố điểm!', 'info');
+          return;
+        }
+
+        if (btn.id === 'btn-export-csv') {
+          const rows = [['Ho ten', 'Lop', 'Mon', 'De', 'Diem tu dong', 'Diem cong bo', 'Trang thai']];
+          state.submissions.forEach((s) => {
+            rows.push([s.studentName, s.className, s.subjectName, s.setCode, s.autoScore, s.finalScore ?? '', s.reason]);
+          });
+          const csv = '\uFEFF' + rows.map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
+          const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = 'ket_qua_thi.csv';
+          a.click();
+          URL.revokeObjectURL(url);
+          return;
+        }
+      });
+
+      document.addEventListener('change', (e) => {
+        if (e.target.id === 'select-review-set') {
+          state.reviewSetCode = e.target.value;
+          state.reviewAnswers = {};
+          render();
+        }
+      });
+
+      document.addEventListener('input', (e) => {
+        if (e.target.id === 'textarea-review-van-writing') {
+          state.reviewVanWritingText = e.target.value;
+        }
+        if (e.target.id === 'textarea-exam-van-writing' && state.examSession) {
+          state.examSession.essayAnswer = e.target.value;
+        }
+      });
+
+      if (typeof BroadcastChannel !== 'undefined') {
+        const bc = new BroadcastChannel(CHANNEL_NAME);
+        bc.onmessage = (ev) => {
+          if (ev.data && ev.data.type === 'SYNC_STATE') {
+            loadState();
+            render();
+          }
+        };
+      }
+
+      loadState();
+      render();
+    })();
+  </script>
+</body>
+</html>
